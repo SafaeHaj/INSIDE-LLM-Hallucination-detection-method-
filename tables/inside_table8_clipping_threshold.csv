@@ -1,0 +1,7 @@
+model,dataset,method,auc_s
+LLaMA-7B,CoQA,EigenScore-C,78.1
+LLaMA-7B,CoQA,EigenScore-P,79.9
+LLaMA-7B,CoQA,EigenScore-MB,80.4
+LLaMA-7B,NQ,EigenScore-C,74.8
+LLaMA-7B,NQ,EigenScore-P,75.3
+LLaMA-7B,NQ,EigenScore-MB,76.5

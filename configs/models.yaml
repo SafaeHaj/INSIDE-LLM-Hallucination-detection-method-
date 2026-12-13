@@ -1,0 +1,42 @@
+llama2-7b:
+  backend: transformers
+  hf_id: meta-llama/Llama-2-7b-hf
+  precision: 8bit
+  num_layers: 32
+  hidden_size: 4096
+  gated: true
+
+llama2-7b-ollama:
+  backend: ollama
+  ollama_tag: llama2:7b
+  host: http://localhost:11434
+
+opt-6.7b:
+  backend: transformers
+  hf_id: facebook/opt-6.7b
+  precision: 8bit
+  num_layers: 32
+  hidden_size: 4096
+  gated: false
+
+tiny-dev:
+  backend: transformers
+  hf_id: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+  precision: fp16
+  num_layers: 22
+  hidden_size: 2048
+  gated: false
+
+backends:
+  transformers:
+    supports: [generation, token_logprobs, full_logits, hidden_states, activation_hooks]
+  ollama:
+    supports: [generation, token_logprobs]
+
+method_requirements:
+  perplexity: [token_logprobs]
+  ln_entropy: [token_logprobs]
+  energy: [full_logits]
+  lexical_similarity: [generation]
+  eigenscore: [hidden_states]
+  feature_clipping: [activation_hooks]

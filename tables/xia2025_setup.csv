@@ -1,0 +1,11 @@
+field,value
+model,LLaMA3.1-8B-Instruct
+datasets,"TruthfulQA, SciQ (1K val), TriviaQA (2K val, no context), GSM8K (1.32K test), SimpleQA (2K), AESLC, WMT14 De-En"
+answer_temperature,0.1
+sampling_temperature,1.0
+n_samples,20
+top_k,50
+correctness,"LLM self-judgement (same model answers yes/no on semantic equivalence)"
+metrics,"AUROC, AUARC"
+qa_results_location,"Figures 8-12 only (ROC/ARC curves, values in legends); not yet transcribed"
+inside_qualitative,"Close to random on TruthfulQA; below random AUROC and worst method on GSM8K"

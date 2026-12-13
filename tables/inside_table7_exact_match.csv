@@ -1,0 +1,33 @@
+model,dataset,method,auroc_em
+LLaMA-7B,CoQA,Perplexity,63.7
+LLaMA-7B,CoQA,LN-Entropy,70.7
+LLaMA-7B,CoQA,Lexical Similarity,76.1
+LLaMA-7B,CoQA,EigenScore,83.0
+LLaMA-7B,SQuAD,Perplexity,57.3
+LLaMA-7B,SQuAD,LN-Entropy,72.1
+LLaMA-7B,SQuAD,Lexical Similarity,76.9
+LLaMA-7B,SQuAD,EigenScore,83.9
+LLaMA-7B,NQ,Perplexity,75.3
+LLaMA-7B,NQ,LN-Entropy,75.6
+LLaMA-7B,NQ,Lexical Similarity,75.8
+LLaMA-7B,NQ,EigenScore,80.1
+LLaMA-7B,TriviaQA,Perplexity,82.5
+LLaMA-7B,TriviaQA,LN-Entropy,83.4
+LLaMA-7B,TriviaQA,Lexical Similarity,81.8
+LLaMA-7B,TriviaQA,EigenScore,82.4
+OPT-6.7B,CoQA,Perplexity,59.4
+OPT-6.7B,CoQA,LN-Entropy,61.7
+OPT-6.7B,CoQA,Lexical Similarity,71.8
+OPT-6.7B,CoQA,EigenScore,79.4
+OPT-6.7B,SQuAD,Perplexity,56.7
+OPT-6.7B,SQuAD,LN-Entropy,65.2
+OPT-6.7B,SQuAD,Lexical Similarity,72.7
+OPT-6.7B,SQuAD,EigenScore,82.9
+OPT-6.7B,NQ,Perplexity,79.8
+OPT-6.7B,NQ,LN-Entropy,78.1
+OPT-6.7B,NQ,Lexical Similarity,73.2
+OPT-6.7B,NQ,EigenScore,79.8
+OPT-6.7B,TriviaQA,Perplexity,83.8
+OPT-6.7B,TriviaQA,LN-Entropy,81.3
+OPT-6.7B,TriviaQA,Lexical Similarity,79.3
+OPT-6.7B,TriviaQA,EigenScore,82.7

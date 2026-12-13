@@ -1,0 +1,5 @@
+name: triviaqa_llama2_contrast
+model: llama2-7b
+dataset: triviaqa
+reference_table: inside_table1_main.csv
+methods: [perplexity, ln_entropy, energy, lexical_similarity, eigenscore]

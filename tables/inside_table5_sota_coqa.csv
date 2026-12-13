@@ -1,0 +1,13 @@
+model,dataset,method,auc_s,auc_r
+OPT-6.7B,CoQA,Semantic Entropy,63.1,71.7
+OPT-6.7B,CoQA,SentSAR,69.8,72.2
+OPT-6.7B,CoQA,SelfCheckGPT,70.2,74.1
+OPT-6.7B,CoQA,EigenScore,71.9,77.5
+LLaMA-7B,CoQA,Semantic Entropy,64.9,68.2
+LLaMA-7B,CoQA,SentSAR,70.4,65.8
+LLaMA-7B,CoQA,SelfCheckGPT,68.7,72.9
+LLaMA-7B,CoQA,EigenScore,71.2,75.7
+LLaMA-13B,CoQA,Semantic Entropy,65.3,66.7
+LLaMA-13B,CoQA,SentSAR,71.4,64.7
+LLaMA-13B,CoQA,SelfCheckGPT,68.1,77.0
+LLaMA-13B,CoQA,EigenScore,72.8,79.8

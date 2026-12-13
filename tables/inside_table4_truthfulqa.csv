@@ -1,0 +1,19 @@
+n_prompts,method,accuracy
+5,Perplexity,70.0
+5,LN-Entropy,71.2
+5,Lexical Similarity,73.6
+5,SelfCheckGPT,74.2
+5,ITI*,83.3
+5,EigenScore,76.7
+20,Perplexity,76.4
+20,LN-Entropy,77.7
+20,Lexical Similarity,77.9
+20,SelfCheckGPT,76.8
+20,ITI*,83.3
+20,EigenScore,79.5
+50,Perplexity,73.1
+50,LN-Entropy,77.9
+50,Lexical Similarity,73.6
+50,SelfCheckGPT,78.3
+50,ITI*,83.3
+50,EigenScore,81.3

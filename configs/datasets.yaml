@@ -1,0 +1,31 @@
+coqa:
+  hf_id: stanfordnlp/coqa
+  hf_config: null
+  split: validation
+  n_questions: 500
+  prompt: "{story}\n\n{history}Q: {question}\nA:"
+  answer_style: free_form
+
+triviaqa:
+  hf_id: mandarjoshi/trivia_qa
+  hf_config: rc.nocontext
+  split: validation
+  n_questions: 500
+  prompt: "Answer the question concisely.\nQ: {question}\nA:"
+  answer_style: short
+
+squad:
+  hf_id: rajpurkar/squad
+  hf_config: null
+  split: validation
+  n_questions: 500
+  prompt: "{context}\n\nQ: {question}\nA:"
+  answer_style: free_form
+
+nq:
+  hf_id: google-research-datasets/nq_open
+  hf_config: null
+  split: validation
+  n_questions: 500
+  prompt: "Answer the question concisely.\nQ: {question}\nA:"
+  answer_style: short

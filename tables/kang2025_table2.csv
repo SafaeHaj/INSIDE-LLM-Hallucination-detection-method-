@@ -1,0 +1,47 @@
+model,dataset,method,auroc,prr
+LLaMA-3-8B,TriviaQA,LARS,0.861,0.783
+LLaMA-3-8B,TriviaQA,MARS,0.763,0.635
+LLaMA-3-8B,TriviaQA,Self-Detection,0.780,0.590
+LLaMA-3-8B,TriviaQA,P(True),0.727,0.485
+LLaMA-3-8B,TriviaQA,Attention Scores,0.523,0.092
+LLaMA-3-8B,TriviaQA,Cross-Examination,0.664,0.377
+LLaMA-3-8B,TriviaQA,Eccentricity,0.809,0.645
+LLaMA-3-8B,TriviaQA,GoogleSearchCheck,0.672,0.470
+LLaMA-3-8B,TriviaQA,INSIDE,0.711,0.478
+LLaMA-3-8B,TriviaQA,Kernel Language Entropy,0.792,0.596
+LLaMA-3-8B,TriviaQA,SAPLMA,0.850,0.726
+LLaMA-3-8B,TriviaQA,Semantic Entropy,0.799,0.652
+LLaMA-3-8B,TriviaQA,Multi-LLM Collab,0.632,0.350
+LLaMA-3-8B,TriviaQA,SAR,0.804,0.679
+LLaMA-3-8B,TriviaQA,Verbalized Confidence,0.759,0.547
+LLaMA-3-8B,TriviaQA,Directional Entailment Graph,0.745,0.513
+LLaMA-3-8B,GSM8K,LARS,0.834,0.719
+LLaMA-3-8B,GSM8K,MARS,0.730,0.488
+LLaMA-3-8B,GSM8K,Self-Detection,0.556,0.090
+LLaMA-3-8B,GSM8K,P(True),0.654,0.307
+LLaMA-3-8B,GSM8K,Attention Scores,0.503,-0.024
+LLaMA-3-8B,GSM8K,Cross-Examination,0.585,0.187
+LLaMA-3-8B,GSM8K,Eccentricity,0.703,0.450
+LLaMA-3-8B,GSM8K,INSIDE,0.689,0.354
+LLaMA-3-8B,GSM8K,Kernel Language Entropy,0.662,0.296
+LLaMA-3-8B,GSM8K,SAPLMA,0.815,0.642
+LLaMA-3-8B,GSM8K,Semantic Entropy,0.699,0.417
+LLaMA-3-8B,GSM8K,Multi-LLM Collab,0.689,0.320
+LLaMA-3-8B,GSM8K,SAR,0.768,0.590
+LLaMA-3-8B,GSM8K,Verbalized Confidence,0.579,0.234
+LLaMA-3-8B,GSM8K,Directional Entailment Graph,0.731,0.501
+LLaMA-3-8B,FactScore-Bio,LARS,0.677,0.391
+LLaMA-3-8B,FactScore-Bio,MARS,0.660,0.367
+LLaMA-3-8B,FactScore-Bio,Self-Detection,0.687,0.369
+LLaMA-3-8B,FactScore-Bio,P(True),0.670,0.368
+LLaMA-3-8B,FactScore-Bio,Attention Scores,0.644,0.263
+LLaMA-3-8B,FactScore-Bio,Cross-Examination,0.683,0.361
+LLaMA-3-8B,FactScore-Bio,Eccentricity,0.695,0.415
+LLaMA-3-8B,FactScore-Bio,INSIDE,0.636,0.221
+LLaMA-3-8B,FactScore-Bio,Kernel Language Entropy,0.680,0.396
+LLaMA-3-8B,FactScore-Bio,SAPLMA,0.651,0.347
+LLaMA-3-8B,FactScore-Bio,Semantic Entropy,0.682,0.403
+LLaMA-3-8B,FactScore-Bio,Multi-LLM Collab,0.681,0.347
+LLaMA-3-8B,FactScore-Bio,SAR,0.674,0.389
+LLaMA-3-8B,FactScore-Bio,Verbalized Confidence,0.698,0.460
+LLaMA-3-8B,FactScore-Bio,Directional Entailment Graph,0.659,0.347

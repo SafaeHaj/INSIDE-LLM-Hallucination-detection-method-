@@ -1,0 +1,10 @@
+name: smoke_tiny_coqa
+model: tiny-dev
+dataset: coqa
+overrides:
+  dataset:
+    n_questions: 5
+  generation:
+    num_generations: 3
+    max_new_tokens: 24
+methods: [perplexity, ln_entropy, lexical_similarity, eigenscore]

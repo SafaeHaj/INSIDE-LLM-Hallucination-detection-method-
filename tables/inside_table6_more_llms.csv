@@ -1,0 +1,21 @@
+model,dataset,method,auc_s,auc_r
+LLaMA-2-7B,CoQA,Perplexity,62.2,66.6
+LLaMA-2-7B,CoQA,LN-Entropy,69.9,75.2
+LLaMA-2-7B,CoQA,Lexical Similarity,74.4,77.5
+LLaMA-2-7B,CoQA,SelfCheckGPT,72.4,75.1
+LLaMA-2-7B,CoQA,EigenScore,78.6,80.7
+LLaMA-2-7B,NQ,Perplexity,70.8,70.2
+LLaMA-2-7B,NQ,LN-Entropy,72.1,71.2
+LLaMA-2-7B,NQ,Lexical Similarity,72.1,72.9
+LLaMA-2-7B,NQ,SelfCheckGPT,69.1,68.1
+LLaMA-2-7B,NQ,EigenScore,74.4,73.7
+Falcon-7B,CoQA,Perplexity,57.0,60.6
+Falcon-7B,CoQA,LN-Entropy,62.6,63.2
+Falcon-7B,CoQA,Lexical Similarity,74.8,76.4
+Falcon-7B,CoQA,SelfCheckGPT,76.7,77.9
+Falcon-7B,CoQA,EigenScore,80.8,80.6
+Falcon-7B,NQ,Perplexity,74.3,74.7
+Falcon-7B,NQ,LN-Entropy,74.6,74.7
+Falcon-7B,NQ,Lexical Similarity,73.8,75.4
+Falcon-7B,NQ,SelfCheckGPT,74.7,74.0
+Falcon-7B,NQ,EigenScore,76.3,75.7

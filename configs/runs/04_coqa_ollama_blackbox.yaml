@@ -1,0 +1,4 @@
+name: coqa_ollama_blackbox
+model: llama2-7b-ollama
+dataset: coqa
+methods: [perplexity, ln_entropy, lexical_similarity]

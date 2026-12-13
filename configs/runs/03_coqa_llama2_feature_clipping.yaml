@@ -1,0 +1,8 @@
+name: coqa_llama2_feature_clipping
+model: llama2-7b
+dataset: coqa
+reference_table: inside_table2_feature_clipping.csv
+overrides:
+  feature_clipping:
+    enabled: true
+methods: [ln_entropy, lexical_similarity, eigenscore]

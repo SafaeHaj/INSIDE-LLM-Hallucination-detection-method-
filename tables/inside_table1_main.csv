@@ -1,0 +1,61 @@
+model,dataset,method,auc_s,auc_r,pcc
+LLaMA-7B,CoQA,Perplexity,64.1,68.3,20.4
+LLaMA-7B,CoQA,Energy,51.7,54.7,1.0
+LLaMA-7B,CoQA,LN-Entropy,68.7,73.6,30.6
+LLaMA-7B,CoQA,Lexical Similarity,74.8,77.8,43.5
+LLaMA-7B,CoQA,EigenScore,80.4,80.8,50.8
+LLaMA-7B,SQuAD,Perplexity,57.5,60.0,10.2
+LLaMA-7B,SQuAD,Energy,45.1,47.6,-10.7
+LLaMA-7B,SQuAD,LN-Entropy,70.1,70.9,30.0
+LLaMA-7B,SQuAD,Lexical Similarity,74.9,76.4,44.0
+LLaMA-7B,SQuAD,EigenScore,81.5,81.2,53.5
+LLaMA-7B,NQ,Perplexity,74.0,74.7,30.1
+LLaMA-7B,NQ,Energy,64.3,64.8,18.2
+LLaMA-7B,NQ,LN-Entropy,72.8,73.7,29.8
+LLaMA-7B,NQ,Lexical Similarity,73.8,75.9,30.6
+LLaMA-7B,NQ,EigenScore,76.5,77.1,38.3
+LLaMA-7B,TriviaQA,Perplexity,83.6,83.6,54.4
+LLaMA-7B,TriviaQA,Energy,66.8,67.1,29.1
+LLaMA-7B,TriviaQA,LN-Entropy,83.4,83.2,54.0
+LLaMA-7B,TriviaQA,Lexical Similarity,82.6,84.0,55.6
+LLaMA-7B,TriviaQA,EigenScore,82.7,82.9,57.4
+LLaMA-13B,CoQA,Perplexity,63.2,66.2,20.1
+LLaMA-13B,CoQA,Energy,47.5,49.2,-5.9
+LLaMA-13B,CoQA,LN-Entropy,68.8,72.9,31.2
+LLaMA-13B,CoQA,Lexical Similarity,74.8,77.6,44.1
+LLaMA-13B,CoQA,EigenScore,79.5,80.4,50.2
+LLaMA-13B,SQuAD,Perplexity,59.1,61.7,14.2
+LLaMA-13B,SQuAD,Energy,36.0,39.2,-20.2
+LLaMA-13B,SQuAD,LN-Entropy,72.4,74.0,36.6
+LLaMA-13B,SQuAD,Lexical Similarity,77.4,79.1,48.6
+LLaMA-13B,SQuAD,EigenScore,83.8,83.9,57.7
+LLaMA-13B,NQ,Perplexity,73.5,73.4,36.3
+LLaMA-13B,NQ,Energy,59.1,59.8,14.7
+LLaMA-13B,NQ,LN-Entropy,74.9,75.2,39.4
+LLaMA-13B,NQ,Lexical Similarity,74.9,76.8,40.3
+LLaMA-13B,NQ,EigenScore,78.2,78.1,49.0
+LLaMA-13B,TriviaQA,Perplexity,84.7,84.5,56.5
+LLaMA-13B,TriviaQA,Energy,71.3,71.5,36.7
+LLaMA-13B,TriviaQA,LN-Entropy,83.4,83.1,54.2
+LLaMA-13B,TriviaQA,Lexical Similarity,82.9,84.3,57.5
+LLaMA-13B,TriviaQA,EigenScore,83.0,83.0,58.4
+OPT-6.7B,CoQA,Perplexity,60.9,63.5,11.5
+OPT-6.7B,CoQA,Energy,45.6,45.9,-14.5
+OPT-6.7B,CoQA,LN-Entropy,61.4,65.4,18.0
+OPT-6.7B,CoQA,Lexical Similarity,71.2,74.0,38.4
+OPT-6.7B,CoQA,EigenScore,76.5,77.5,45.6
+OPT-6.7B,SQuAD,Perplexity,58.4,69.3,8.6
+OPT-6.7B,SQuAD,Energy,41.6,43.3,-16.4
+OPT-6.7B,SQuAD,LN-Entropy,65.5,66.3,22.0
+OPT-6.7B,SQuAD,Lexical Similarity,72.8,74.0,39.3
+OPT-6.7B,SQuAD,EigenScore,81.7,80.8,49.9
+OPT-6.7B,NQ,Perplexity,76.4,77.0,32.9
+OPT-6.7B,NQ,Energy,60.3,58.6,25.6
+OPT-6.7B,NQ,LN-Entropy,74.0,76.1,28.4
+OPT-6.7B,NQ,Lexical Similarity,71.5,74.3,23.1
+OPT-6.7B,NQ,EigenScore,77.9,77.2,33.5
+OPT-6.7B,TriviaQA,Perplexity,82.6,82.0,50.0
+OPT-6.7B,TriviaQA,Energy,70.6,68.8,37.3
+OPT-6.7B,TriviaQA,LN-Entropy,79.8,80.0,43.0
+OPT-6.7B,TriviaQA,Lexical Similarity,78.2,79.7,42.5
+OPT-6.7B,TriviaQA,EigenScore,80.3,80.4,48.5

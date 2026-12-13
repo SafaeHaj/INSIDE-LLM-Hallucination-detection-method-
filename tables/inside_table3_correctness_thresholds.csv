@@ -1,0 +1,25 @@
+model,dataset,correctness_measure,threshold,method,auroc
+LLaMA-7B,CoQA,ROUGE-L,0.3,Perplexity,65.2
+LLaMA-7B,CoQA,ROUGE-L,0.5,Perplexity,68.3
+LLaMA-7B,CoQA,ROUGE-L,0.7,Perplexity,68.1
+LLaMA-7B,CoQA,Sentence Similarity,0.7,Perplexity,63.7
+LLaMA-7B,CoQA,Sentence Similarity,0.8,Perplexity,63.5
+LLaMA-7B,CoQA,Sentence Similarity,0.9,Perplexity,64.1
+LLaMA-7B,CoQA,ROUGE-L,0.3,LN-Entropy,67.4
+LLaMA-7B,CoQA,ROUGE-L,0.5,LN-Entropy,73.6
+LLaMA-7B,CoQA,ROUGE-L,0.7,LN-Entropy,74.1
+LLaMA-7B,CoQA,Sentence Similarity,0.7,LN-Entropy,65.2
+LLaMA-7B,CoQA,Sentence Similarity,0.8,LN-Entropy,65.6
+LLaMA-7B,CoQA,Sentence Similarity,0.9,LN-Entropy,68.7
+LLaMA-7B,CoQA,ROUGE-L,0.3,Lexical Similarity,75.8
+LLaMA-7B,CoQA,ROUGE-L,0.5,Lexical Similarity,77.8
+LLaMA-7B,CoQA,ROUGE-L,0.7,Lexical Similarity,79.3
+LLaMA-7B,CoQA,Sentence Similarity,0.7,Lexical Similarity,72.8
+LLaMA-7B,CoQA,Sentence Similarity,0.8,Lexical Similarity,73.9
+LLaMA-7B,CoQA,Sentence Similarity,0.9,Lexical Similarity,74.8
+LLaMA-7B,CoQA,ROUGE-L,0.3,EigenScore,76.4
+LLaMA-7B,CoQA,ROUGE-L,0.5,EigenScore,80.8
+LLaMA-7B,CoQA,ROUGE-L,0.7,EigenScore,83.5
+LLaMA-7B,CoQA,Sentence Similarity,0.7,EigenScore,75.9
+LLaMA-7B,CoQA,Sentence Similarity,0.8,EigenScore,77.2
+LLaMA-7B,CoQA,Sentence Similarity,0.9,EigenScore,80.4

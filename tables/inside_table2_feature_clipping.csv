@@ -1,0 +1,25 @@
+model,dataset,method,auc_s,pcc
+LLaMA-7B,CoQA,LN-Entropy,68.7,30.6
+LLaMA-7B,CoQA,LN-Entropy + FC,70.0,33.4
+LLaMA-7B,CoQA,Lexical Similarity,74.8,43.5
+LLaMA-7B,CoQA,Lexical Similarity + FC,76.6,46.3
+LLaMA-7B,CoQA,EigenScore (w/o FC),79.3,48.9
+LLaMA-7B,CoQA,EigenScore,80.4,50.8
+LLaMA-7B,NQ,LN-Entropy,72.8,29.8
+LLaMA-7B,NQ,LN-Entropy + FC,73.4,31.1
+LLaMA-7B,NQ,Lexical Similarity,73.8,30.6
+LLaMA-7B,NQ,Lexical Similarity + FC,74.8,32.1
+LLaMA-7B,NQ,EigenScore (w/o FC),75.9,38.3
+LLaMA-7B,NQ,EigenScore,76.5,38.3
+OPT-6.7B,CoQA,LN-Entropy,61.4,18.0
+OPT-6.7B,CoQA,LN-Entropy + FC,62.6,21.4
+OPT-6.7B,CoQA,Lexical Similarity,71.2,38.4
+OPT-6.7B,CoQA,Lexical Similarity + FC,72.6,40.2
+OPT-6.7B,CoQA,EigenScore (w/o FC),75.3,43.1
+OPT-6.7B,CoQA,EigenScore,76.5,45.6
+OPT-6.7B,NQ,LN-Entropy,74.0,28.4
+OPT-6.7B,NQ,LN-Entropy + FC,74.8,30.3
+OPT-6.7B,NQ,Lexical Similarity,71.5,23.1
+OPT-6.7B,NQ,Lexical Similarity + FC,72.4,24.2
+OPT-6.7B,NQ,EigenScore (w/o FC),77.1,32.2
+OPT-6.7B,NQ,EigenScore,77.9,33.5

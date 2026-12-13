@@ -1,0 +1,15 @@
+torch
+transformers>=4.40
+accelerate
+bitsandbytes
+datasets
+sentence-transformers
+rouge-score
+scikit-learn
+scipy
+numpy
+pandas
+matplotlib
+pyyaml
+requests
+jupyter

@@ -1,0 +1,5 @@
+name: coqa_llama2_main
+model: llama2-7b
+dataset: coqa
+reference_table: inside_table6_more_llms.csv
+methods: [perplexity, ln_entropy, energy, lexical_similarity, eigenscore]

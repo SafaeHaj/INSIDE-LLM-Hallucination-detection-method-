@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 import torch
 
-from scripts.backends import (Generation, GenerationSet, TransformersBackend, answer_length, decoder_layers,
-                              stop_token_ids)
+from scripts.backends import (FinishedRowGuard, Generation, GenerationSet, TransformersBackend, answer_length,
+                              decoder_layers, stop_token_ids)
 
 from .conftest import PROMPT, tiny_cfg
 
@@ -183,3 +183,68 @@ def test_8bit_needs_cuda():
 
     with pytest.raises(RuntimeError, match="CUDA"):
         model_load_kwargs("8bit", "cpu")
+
+
+def test_finished_row_guard_neutralises_only_rows_that_stopped():
+    guard = FinishedRowGuard(prompt_length=2, stop_ids=[2, 7])
+    input_ids = torch.tensor([[5, 5, 9, 7, 0], [5, 5, 9, 9, 9]])  # row 0 stopped on 7 and is padded; row 1 is answering
+    scores = torch.tensor([[float("nan")] * 4, [0.5, -float("inf"), 1.0, 2.0]])  # -inf: a banned word
+    out = guard(input_ids, scores)
+    assert torch.equal(out[0], torch.zeros(4))
+    assert torch.equal(out[1], scores[1])
+
+
+@pytest.mark.parametrize("bad", [[float("nan"), 0.0], [float("inf"), 0.0], [-float("inf"), -float("inf")]])
+def test_finished_row_guard_refuses_invalid_logits_in_an_unfinished_answer(bad):
+    guard = FinishedRowGuard(prompt_length=2, stop_ids=[2])
+    with pytest.raises(FloatingPointError, match="had not stopped"):
+        guard(torch.tensor([[5, 5, 9]]), torch.tensor([bad]))
+
+
+def test_nan_logits_after_a_stop_token_neither_break_nor_change_sampling(monkeypatch):
+    """Regression: the 8-bit LLaMA-2 CoQA run aborted at question 28 (CUDA assert in torch.multinomial)
+    because a sampled answer that had already stopped, then fed padding tokens, produced NaN logits.
+    Here every row that has stopped gets NaN logits on purpose (the tiny tokenizer also pads with <unk>)."""
+    b = TransformersBackend(tiny_cfg(generation={"num_generations": 8, "max_new_tokens": 12})).load()
+    first = b.generate(PROMPT, seed=3).samples[0].token_ids
+    b.stop_ids = sorted({*b.stop_ids, first[1]})  # make some samples stop early while others go on
+    clean = b.generate(PROMPT, seed=3)
+    lengths = [len(s.token_ids) for s in clean.samples]
+    assert any(s.stopped and len(s.token_ids) < max(lengths) for s in clean.samples)
+
+    stops = torch.tensor(b.stop_ids)
+    fed, poisoned_rows = [], []  # fed: the token each row received at every decoding step so far
+
+    def remember(module, args, kwargs):
+        ids = kwargs.get("input_ids", args[0] if args else None)
+        if ids.shape[1] != 1:  # a prompt pass starts a new generate() call
+            fed.clear()
+        else:
+            fed.append(ids)
+
+    def poison(module, args, output):
+        if not fed:
+            return output
+        finished = torch.isin(torch.cat(fed, dim=1), stops).any(dim=1)  # rows that already emitted a stop token
+        poisoned_rows.append(int(finished.sum()))
+        output = output.clone()
+        output[finished] = float("nan")
+        return output
+
+    hooks = [b.model.register_forward_pre_hook(remember, with_kwargs=True),
+             b.model.get_output_embeddings().register_forward_hook(poison)]
+    try:
+        poisoned = b.generate(PROMPT, seed=3)
+        assert sum(poisoned_rows) > 0
+        with monkeypatch.context() as m:
+            m.setattr(FinishedRowGuard, "__call__", lambda self, input_ids, scores: scores)
+            with pytest.raises(RuntimeError):  # what happened on Colab, raised on CPU instead of a CUDA assert
+                b.generate(PROMPT, seed=3)
+    finally:
+        for h in hooks:
+            h.remove()
+
+    for c, p in zip([clean.reference, *clean.samples], [poisoned.reference, *poisoned.samples]):
+        assert (p.text, p.token_ids, p.token_logprobs, p.token_logsumexp, p.stopped) == \
+               (c.text, c.token_ids, c.token_logprobs, c.token_logsumexp, c.stopped)
+        assert np.array_equal(p.embedding, c.embedding)

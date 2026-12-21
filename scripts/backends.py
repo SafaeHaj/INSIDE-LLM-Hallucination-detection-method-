@@ -1,14 +1,36 @@
-from dataclasses import dataclass, field
+import warnings
+from contextlib import contextmanager, nullcontext
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
 
 @dataclass
 class Generation:
+    """One decoded answer.
+
+    token_logprobs holds log p(y_t | y_<t, x) of the tokens that were actually generated, under the
+    model's own distribution (temperature 1, no top-k/top-p), up to and including the stop token.
+    token_logsumexp holds logsumexp of the raw logits at the same steps; Energy needs only this
+    value, so the full vocabulary logits are never kept.
+    """
+
     text: str
     token_logprobs: list[float] = field(default_factory=list)
+    token_logsumexp: list[float] = field(default_factory=list)
+    token_ids: list[int] = field(default_factory=list)
+    stopped: bool = True
     embedding: np.ndarray | None = None
-    token_logits: np.ndarray | None = None
+
+    def to_dict(self) -> dict:
+        """Serializable form; the embedding is stored separately as .npy."""
+        d = asdict(self)
+        d.pop("embedding")
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict, embedding: np.ndarray | None = None) -> "Generation":
+        return cls(**d, embedding=embedding)
 
 
 @dataclass
@@ -16,29 +38,251 @@ class GenerationSet:
     prompt: str
     reference: Generation
     samples: list[Generation]
+    clipping_active: bool = False
 
 
 class Backend:
     def __init__(self, cfg: dict):
         self.cfg = cfg
 
-    def generate(self, prompt: str) -> GenerationSet:
+    def generate(self, prompt: str, seed: int | None = None) -> GenerationSet:
         raise NotImplementedError
 
 
+def pick_device(requested: str = "auto") -> str:
+    import torch
+
+    if requested != "auto":
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def model_load_kwargs(precision: str, device: str) -> dict:
+    import torch
+
+    if precision == "8bit":
+        if device != "cuda":
+            raise RuntimeError("precision '8bit' needs bitsandbytes on a CUDA GPU; use fp16 or fp32 on this machine")
+        from transformers import BitsAndBytesConfig
+
+        return {"quantization_config": BitsAndBytesConfig(load_in_8bit=True), "device_map": "auto"}
+    dtypes = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}
+    if precision not in dtypes:
+        raise ValueError(f"Unknown precision '{precision}', expected one of {sorted(dtypes) + ['8bit']}")
+    if device == "cpu" and precision != "fp32":
+        warnings.warn(f"precision '{precision}' is slow or unsupported on CPU; loading in fp32 instead")
+        precision = "fp32"
+    return {"dtype": dtypes[precision]}
+
+
+def decoder_layers(model):
+    """The list of transformer blocks, for the architectures this project uses."""
+    for path in ("model.layers", "model.decoder.layers", "transformer.h"):
+        obj = model
+        try:
+            for attr in path.split("."):
+                obj = getattr(obj, attr)
+        except AttributeError:
+            continue
+        return obj
+    raise ValueError(f"Cannot locate decoder layers in {type(model).__name__}")
+
+
+def stop_token_ids(tokenizer, stop_strings: list[str], after_word: bool = True) -> list[int]:
+    """Token ids that end an answer: EOS plus the token of each stop string.
+
+    SentencePiece tokenizers encode '.' differently on its own ('▁.', 869 for LLaMA) and right after
+    a word ('.', 29889). The official CoQA config stops on both (it adds 29889 by hand); the official
+    TriviaQA config only on the first form, which keeps answers like "Sgt. Pepper" whole.
+    """
+    ids = {tokenizer.eos_token_id}
+    for stop in stop_strings:
+        for text in (stop, "a" + stop) if after_word else (stop,):
+            token_id = tokenizer.encode(text, add_special_tokens=False)[-1]
+            if tokenizer.decode([token_id]).strip() != stop.strip():
+                raise ValueError(f"Stop string {stop!r} is not a single token for {tokenizer.name_or_path}")
+            ids.add(token_id)
+    return sorted(ids)
+
+
+def answer_length(token_ids: list[int], stop_ids: list[int]) -> tuple[int, bool]:
+    """Number of answer tokens before the first stop token, and whether a stop token was found."""
+    stops = set(stop_ids)
+    for position, token_id in enumerate(token_ids):
+        if token_id in stops:
+            return position, True
+    return len(token_ids), False
+
+
+@contextmanager
+def capture_last_position(layer):
+    """Record the output of `layer` at the last sequence position, once per forward pass.
+
+    During generate() with a KV cache, forward pass 0 is the prefill (its last position is the last
+    prompt token) and forward pass s >= 1 processes generated token s - 1.
+    """
+    states = []
+
+    def hook(module, args, output):
+        hidden = output[0] if isinstance(output, tuple) else output
+        states.append(hidden[:, -1, :].detach())
+
+    handle = layer.register_forward_hook(hook)
+    try:
+        yield states
+    finally:
+        handle.remove()
+
+
 class TransformersBackend(Backend):
+    def __init__(self, cfg: dict):
+        super().__init__(cfg)
+        self.model = None
+        self.tokenizer = None
+        self.clipper = None
+
     def load(self):
-        raise NotImplementedError("Load model and tokenizer from cfg['model'] with the configured precision")
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        m = self.cfg["model"]
+        self.device = pick_device(m.get("device", "auto"))
+        self.tokenizer = AutoTokenizer.from_pretrained(m["hf_id"])
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
+
+        kwargs = model_load_kwargs(m["precision"], self.device)
+        self.model = AutoModelForCausalLM.from_pretrained(m["hf_id"], **kwargs)
+        if "device_map" not in kwargs:
+            self.model.to(self.device)
+        self.model.eval()
+
+        actual_layers = len(decoder_layers(self.model))
+        if m.get("num_layers") not in (None, actual_layers):
+            raise ValueError(f"configs/models.yaml says {m['num_layers']} layers, {m['hf_id']} has {actual_layers}")
+        self.num_layers = actual_layers
+        self.embedding_layer = self.embedding_layer_index()
+
+        dataset = self.cfg["dataset"]
+        self.stop_ids = stop_token_ids(self.tokenizer, dataset.get("stop_strings", []),
+                                       dataset.get("stop_after_word", True))
+        self.bad_words_ids = [self.tokenizer.encode(w, add_special_tokens=False)
+                              for w in dataset.get("banned_words", [])] or None
+
+        fc = self.cfg.get("feature_clipping", {})
+        if fc.get("enabled"):
+            from .clipping import FeatureClipper, MemoryBank
+
+            if fc.get("layer", "penultimate") != "penultimate":
+                raise ValueError("Only feature clipping on the penultimate layer (input of the LM head) is implemented")
+            self.clipper = FeatureClipper(MemoryBank(fc["memory_bank_size"], fc["percentile"]))
+        return self
 
     def embedding_layer_index(self) -> int:
-        layer = self.cfg["eigenscore"]["embedding_layer"]
-        return self.cfg["model"]["num_layers"] // 2 if layer == "middle" else int(layer)
+        """Index into Hugging Face's hidden_states tuple (0 = token embeddings, i = output of block i).
 
-    def generate(self, prompt: str) -> GenerationSet:
-        raise NotImplementedError(
-            "Greedy reference + K sampled answers; keep token logprobs, full logits "
-            "and the last-token hidden state at embedding_layer_index()"
+        The paper uses int(L/2); the official code takes hidden_states[len(hidden_states) // 2], which
+        is the same index (16 for 32-layer LLaMA, plotted as "layer 17" when embeddings count as 1).
+        """
+        layer = self.cfg["eigenscore"]["embedding_layer"]
+        num_layers = getattr(self, "num_layers", None) or self.cfg["model"]["num_layers"]
+        index = num_layers // 2 if layer == "middle" else int(layer)
+        if not 1 <= index <= num_layers:
+            raise ValueError(f"embedding_layer {layer!r} gives index {index}, outside 1..{num_layers}")
+        return index
+
+    def _generation_config(self, sample: bool, num_sequences: int):
+        """A complete decoding setup. Every field that changes the output distribution is set here,
+        because generate() fills unset fields from the checkpoint's own generation_config.json
+        (LLaMA-2 ships temperature 0.6 and top-p 0.9 there)."""
+        from transformers import GenerationConfig
+
+        g = self.cfg["generation"]
+        config = GenerationConfig(
+            max_new_tokens=g["max_new_tokens"],
+            do_sample=sample,
+            num_beams=1,
+            repetition_penalty=1.0,
+            num_return_sequences=num_sequences,
+            eos_token_id=self.stop_ids,
+            pad_token_id=self.tokenizer.pad_token_id,
+            bad_words_ids=self.bad_words_ids,
+            return_dict_in_generate=True,
+            output_logits=True,
         )
+        if sample:
+            config.temperature, config.top_p, config.top_k = g["temperature"], g["top_p"], g["top_k"]
+        return config
+
+    def _run_generate(self, inputs, config, clip: bool) -> list[Generation]:
+        import torch
+
+        prompt_length = inputs["input_ids"].shape[1]
+        # hidden_states[i] is the output of block i - 1 in the module list
+        layer = decoder_layers(self.model)[self.embedding_layer - 1]
+        clipping = self.clipper.attached(self.model) if clip else nullcontext()
+        with torch.inference_mode(), capture_last_position(layer) as states, clipping:
+            out = self.model.generate(**inputs, generation_config=config)
+
+        new_tokens = out.sequences[:, prompt_length:]
+        num_steps = len(out.logits)
+        # On MPS (and compiled CUDA) transformers checks the stop condition one step late: it runs one
+        # more forward pass and then drops its token. That pass comes last, so the first num_steps
+        # captured states are the ones that belong to the returned tokens.
+        if not 0 <= len(states) - num_steps <= 1 or new_tokens.shape[1] != num_steps:
+            raise RuntimeError(f"Expected {num_steps} forward passes (+1 deferred), captured {len(states)}")
+        states = states[:num_steps]
+
+        logprobs, logsumexp = [], []
+        for step, logits in enumerate(out.logits):
+            logits = logits.float()
+            lse = torch.logsumexp(logits, dim=-1)
+            chosen = logits.gather(1, new_tokens[:, step:step + 1]).squeeze(1)
+            logprobs.append(chosen - lse)
+            logsumexp.append(lse)
+        logprobs = torch.stack(logprobs, dim=1).cpu().numpy()
+        logsumexp = torch.stack(logsumexp, dim=1).cpu().numpy()
+        hidden = torch.stack(states, dim=1).float().cpu().numpy()  # [sequences, steps, d]
+
+        generations = []
+        for row, token_ids in enumerate(new_tokens.tolist()):
+            n_answer, stopped = answer_length(token_ids, self.stop_ids)
+            n_scored = n_answer + 1 if stopped else n_answer
+            # The last answer token is the input of forward pass n_answer. A truncated answer never
+            # gets its last token fed back, so the last available pass is used instead.
+            embedding_step = min(n_answer, num_steps - 1)
+            generations.append(Generation(
+                text=self.tokenizer.decode(token_ids[:n_answer], skip_special_tokens=True).strip(),
+                token_logprobs=logprobs[row, :n_scored].tolist(),
+                token_logsumexp=logsumexp[row, :n_scored].tolist(),
+                token_ids=token_ids[:n_scored],
+                stopped=stopped,
+                embedding=hidden[row, embedding_step],
+            ))
+        return generations
+
+    def generate(self, prompt: str, seed: int | None = None) -> GenerationSet:
+        """Greedy reference answer, then K sampled answers from the same prompt.
+
+        Feature clipping, when enabled, is applied to the sampled answers only, so the greedy answer
+        (and therefore the correctness label) is the same with and without clipping.
+        """
+        from transformers import set_seed
+
+        if self.model is None:
+            raise RuntimeError("Call load() before generate()")
+        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+        reference = self._run_generate(inputs, self._generation_config(sample=False, num_sequences=1), clip=False)[0]
+
+        set_seed(self.cfg["seed"] if seed is None else seed)
+        k = self.cfg["generation"]["num_generations"]
+        clip = self.clipper is not None
+        clipping_active = clip and self.clipper.bank.is_full()
+        samples = self._run_generate(inputs, self._generation_config(sample=True, num_sequences=k), clip=clip)
+        return GenerationSet(prompt=prompt, reference=reference, samples=samples, clipping_active=clipping_active)
 
 
 class OllamaBackend(Backend):
@@ -57,12 +301,13 @@ class OllamaBackend(Backend):
         logprobs = [t["logprob"] for t in body.get("logprobs") or []]
         return Generation(text=body["response"].strip(), token_logprobs=logprobs)
 
-    def generate(self, prompt: str) -> GenerationSet:
+    def generate(self, prompt: str, seed: int | None = None) -> GenerationSet:
         g = self.cfg["generation"]
-        common = {"num_predict": g["max_new_tokens"], "seed": self.cfg["seed"], "stop": ["\nQ:", "\n\n"]}
+        seed = self.cfg["seed"] if seed is None else seed
+        common = {"num_predict": g["max_new_tokens"], "seed": seed, "stop": ["\nQ:", "\n\n"]}
         reference = self._call(prompt, {**common, "temperature": 0})
         sampling = {**common, "temperature": g["temperature"], "top_p": g["top_p"], "top_k": g["top_k"]}
-        samples = [self._call(prompt, {**sampling, "seed": self.cfg["seed"] + i})
+        samples = [self._call(prompt, {**sampling, "seed": seed + i})
                    for i in range(g["num_generations"])]
         return GenerationSet(prompt=prompt, reference=reference, samples=samples)
 

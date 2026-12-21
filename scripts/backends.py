@@ -76,6 +76,10 @@ def model_load_kwargs(precision: str, device: str) -> dict:
     if device == "cpu" and precision != "fp32":
         warnings.warn(f"precision '{precision}' is slow or unsupported on CPU; loading in fp32 instead")
         precision = "fp32"
+    if device == "cuda" and torch.cuda.device_count() > 1:
+        # e.g. Kaggle's two 16 GB T4s: LLaMA-2-7B in fp16 (13.5 GB) plus the KV cache of K = 10 answers
+        # does not fit on one, so its layers are spread over all GPUs. The computation is the same.
+        return {"dtype": dtypes[precision], "device_map": "auto"}
     return {"dtype": dtypes[precision]}
 
 

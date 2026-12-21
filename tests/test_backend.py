@@ -185,6 +185,15 @@ def test_8bit_needs_cuda():
         model_load_kwargs("8bit", "cpu")
 
 
+def test_fp16_is_spread_over_several_gpus_only_when_there_are_several(monkeypatch):
+    from scripts.backends import model_load_kwargs
+
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+    assert model_load_kwargs("fp16", "cuda") == {"dtype": torch.float16, "device_map": "auto"}
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    assert model_load_kwargs("fp16", "cuda") == {"dtype": torch.float16}
+
+
 def test_finished_row_guard_neutralises_only_rows_that_stopped():
     guard = FinishedRowGuard(prompt_length=2, stop_ids=[2, 7])
     input_ids = torch.tensor([[5, 5, 9, 7, 0], [5, 5, 9, 9, 9]])  # row 0 stopped on 7 and is padded; row 1 is answering

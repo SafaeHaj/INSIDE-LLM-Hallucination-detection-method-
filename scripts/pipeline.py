@@ -4,12 +4,14 @@
     python -m scripts.pipeline --run 01_coqa_llama2_main --limit 20
     python -m scripts.pipeline --run 03_coqa_llama2_feature_clipping --compare-clipping
     python -m scripts.pipeline --rescore notebooks/outputs/<run>/<timestamp>
+    python -m scripts.pipeline --run 01_coqa_llama2_main --resume notebooks/outputs/<run>/<timestamp>
 
 Scoring always reads generations.jsonl and embeddings/ back from disk, so every run also checks
 that its outputs are complete enough to recompute all metrics.
 """
 import argparse
 import gc
+import json
 import time
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +26,7 @@ from .config import deep_merge, load_run, swap_model
 from .correctness import label
 from .data import build_prompt, fetch, load_inputs
 from .evaluation import summarize
-from .io_utils import (append_jsonl, environment_info, load_embeddings, new_run_dir, read_jsonl,
+from .io_utils import (append_jsonl, embedding_path, environment_info, load_embeddings, new_run_dir, read_jsonl,
                        save_embeddings, write_json)
 
 
@@ -86,27 +88,80 @@ def evaluate_run(run_dir: Path, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return df, summary
 
 
-def run(cfg: dict, limit: int | None = None, run_suffix: str = ""):
+def _without_question_count(cfg: dict) -> str:
+    cfg = json.loads(json.dumps(cfg))
+    cfg["dataset"].pop("n_questions", None)
+    return json.dumps(cfg, sort_keys=True)
+
+
+def completed_questions(run_dir: Path, cfg: dict) -> int:
+    """Prepare an interrupted run for resuming; return how many questions it has completely saved.
+
+    The run must have used the same configuration (the number of questions may grow, since smaller
+    subsets are prefixes of larger ones). A question counts only if its record and its embeddings
+    are both on disk; a partly written last line or a record without embeddings is dropped. Every
+    question has its own seed, so resumed questions get the same answers as in an uninterrupted run.
+    """
+    with open(run_dir / "config.yaml", encoding="utf-8") as f:
+        saved = yaml.safe_load(f)
+    if _without_question_count(saved) != _without_question_count(cfg):
+        raise ValueError(f"{run_dir} was run with a different configuration; start a new run instead")
+
+    path = run_dir / "generations.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    has_embeddings = (run_dir / "embeddings").exists()
+    kept = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:  # cut off while being written
+            break
+        if record["index"] != len(kept) or (has_embeddings and not embedding_path(run_dir, record["index"]).exists()):
+            break
+        kept.append(line)
+    if len(kept) > cfg["dataset"]["n_questions"]:
+        raise ValueError(f"{run_dir} already holds {len(kept)} questions, more than the {cfg['dataset']['n_questions']} asked for")
+    if cfg.get("feature_clipping", {}).get("enabled") and 0 < len(kept) < cfg["dataset"]["n_questions"]:
+        raise ValueError("A run with feature clipping cannot be resumed: its memory bank of earlier answers is not saved")
+    path.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    with open(run_dir / "config.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(cfg, f, sort_keys=False)
+    return len(kept)
+
+
+def run(cfg: dict, limit: int | None = None, run_suffix: str = "", resume: Path | None = None):
+    """Generate, save and evaluate one run. With resume, continue the run saved in that directory."""
     if limit:
         cfg = deep_merge(cfg, {"dataset": {"n_questions": limit}})
     n = cfg["dataset"]["n_questions"]
     fetch(cfg["dataset"]["key"], n, cfg["seed"])
     rows = load_inputs(cfg["dataset"]["key"], n)
 
+    if resume is not None:
+        run_dir = Path(resume)
+        done = completed_questions(run_dir, cfg)
+        print(f"Resuming {run_dir} after {done} saved questions", flush=True)
+    else:
+        done = 0
+
     started = time.time()
     backend = make_backend(cfg)
-    if hasattr(backend, "load"):
+    if hasattr(backend, "load") and done < len(rows):
         backend.load()
     loaded = time.time()
 
-    run_dir = new_run_dir(cfg, run_suffix)
-    print(f"Writing to {run_dir}", flush=True)
+    if resume is None:
+        run_dir = new_run_dir(cfg, run_suffix)
+        print(f"Writing to {run_dir}", flush=True)
     for index, row in enumerate(rows):
+        if index < done:
+            continue
         seed = cfg["seed"] + index
         gs = backend.generate(build_prompt(row, cfg["dataset"]["prompt"]), seed=seed)
-        append_jsonl(generation_record(index, row, seed, gs), run_dir / "generations.jsonl")
+        # embeddings first: a question counts as saved once its record is written (see completed_questions)
         if all(s.embedding is not None for s in gs.samples):
             save_embeddings(run_dir, index, np.stack([s.embedding for s in gs.samples]))
+        append_jsonl(generation_record(index, row, seed, gs), run_dir / "generations.jsonl")
         print(f"[{index + 1}/{len(rows)}] {time.time() - loaded:7.0f}s  greedy: {gs.reference.text[:60]!r}", flush=True)
     generated = time.time()
 
@@ -117,6 +172,8 @@ def run(cfg: dict, limit: int | None = None, run_suffix: str = ""):
         "dataset": cfg["dataset"]["key"],
         "split": cfg["dataset"]["split"],
         "n_questions": len(rows),
+        "resumed_after": done,  # questions generated in earlier sessions; the timings below cover this one
+        "questions_generated": len(rows) - done,
         "seed": cfg["seed"],
         "generation": cfg["generation"],
         "feature_clipping": cfg.get("feature_clipping", {}),
@@ -179,6 +236,7 @@ def main():
     parser.add_argument("--precision", choices=["fp32", "fp16", "bf16", "8bit"])
     parser.add_argument("--model-id", help="override the Hugging Face model id, e.g. a local path")
     parser.add_argument("--compare-clipping", action="store_true", help="run without and with feature clipping")
+    parser.add_argument("--resume", type=Path, help="continue an interrupted run saved in this directory")
     args = parser.parse_args()
 
     if args.rescore:
@@ -197,7 +255,7 @@ def main():
         print(comparison.to_string(index=False))
         print(f"\nSaved to {on_dir}")
     else:
-        run_dir, _, summary = run(cfg, args.limit)
+        run_dir, _, summary = run(cfg, args.limit, resume=args.resume)
         print(summary.to_string(index=False))
         print(f"\nSaved to {run_dir}")
 

@@ -186,3 +186,54 @@ def test_outputs_linked_to_drive_do_not_count_as_code_changes(tmp_path, monkeypa
 
     (tmp_path / "scripts" / "scores.py").write_text("x = 2\n")
     assert io_utils.git_state()["git_uncommitted_changes"] is True
+
+
+def test_resumed_run_equals_an_uninterrupted_one(isolated_dirs):
+    """A run cut off mid-question (partial last line, missing embeddings) continues where it stopped
+    and ends with the same generations, embeddings and scores as a run that was never interrupted."""
+    import shutil
+
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity", "ln_entropy", "eigenscore"])
+    full_dir, full_df, full_summary = pipeline.run(cfg)
+
+    cut = full_dir.parent / "interrupted"
+    shutil.copytree(full_dir, cut)
+    lines = (cut / "generations.jsonl").read_text().splitlines()
+    (cut / "generations.jsonl").write_text(lines[0] + "\n" + lines[1] + "\n" + lines[2] + "\n" + lines[3][:40])
+    (cut / "embeddings" / "00002.npy").unlink()  # question 2 written without its embeddings
+    (cut / "embeddings" / "00003.npy").unlink()
+    for name in ["scores.csv", "metrics.csv", "run_info.json"]:
+        (cut / name).unlink()
+
+    assert pipeline.completed_questions(cut, cfg) == 2
+    run_dir, df, summary = pipeline.run(cfg, resume=cut)
+    assert run_dir == cut
+    assert io_utils.read_jsonl(cut / "generations.jsonl") == io_utils.read_jsonl(full_dir / "generations.jsonl")
+    for i in range(4):
+        assert np.array_equal(io_utils.load_embeddings(cut, i), io_utils.load_embeddings(full_dir, i))
+    pd.testing.assert_frame_equal(df, full_df)
+    info = json.loads((cut / "run_info.json").read_text())
+    assert info["resumed_after"] == 2 and info["questions_generated"] == 2 and info["n_questions"] == 4
+
+
+def test_a_run_can_be_extended_to_more_questions(isolated_dirs):
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity"])
+    small_dir, _, _ = pipeline.run(cfg, limit=2)
+    run_dir, df, _ = pipeline.run(cfg, resume=small_dir)
+    assert len(df) == 4
+    assert yaml.safe_load((run_dir / "config.yaml").read_text())["dataset"]["n_questions"] == 4
+
+
+def test_resume_refuses_a_different_configuration(isolated_dirs):
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity"])
+    run_dir, _, _ = pipeline.run(cfg, limit=2)
+    with pytest.raises(ValueError, match="different configuration"):
+        pipeline.run(deep_merge(cfg, {"generation": {"temperature": 0.9}}), resume=run_dir)
+
+
+def test_resume_refuses_feature_clipping(isolated_dirs):
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity"],
+                   feature_clipping={"enabled": True, "memory_bank_size": 20, "percentile": 20})
+    run_dir, _, _ = pipeline.run(cfg, limit=2)
+    with pytest.raises(ValueError, match="feature clipping cannot be resumed"):
+        pipeline.run(cfg, resume=run_dir)

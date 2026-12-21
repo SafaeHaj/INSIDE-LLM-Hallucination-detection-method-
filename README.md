@@ -71,7 +71,7 @@ or set the `HF_TOKEN` environment variable. On Colab, add the token once in Cola
 |---|---|---|---|---|
 | tests | tiny random LLaMA (2 layers) | < 10 MB | < 1 GB | any CPU |
 | 00 smoke | TinyLlama-1.1B, fp16 | 2.2 GB | ~4 GB | laptop GPU (CUDA or Apple MPS) or CPU |
-| 01–03 | LLaMA-2-7B, fp16 | 13.5 GB | ~20 GB | GPU with ≥ 24 GB (A100, L4, A10G) |
+| 01–03 | LLaMA-2-7B, fp16 | 13.5 GB | ~20 GB | GPU with ≥ 24 GB (A100, L4, A10G), or several GPUs together (Kaggle's 2 × T4: the layers are spread over both) |
 | 01–03 | LLaMA-2-7B, `--precision 8bit` | 7 GB | ~13 GB | 16 GB CUDA GPU (Colab T4) |
 
 The peak estimate adds the KV cache of K = 10 sequences: 0.5 MB per token per sequence for LLaMA-2-7B, and CoQA prompts reach 875 tokens (median 410) plus up to 256 new tokens. The sentence-similarity model (`nli-roberta-large`, 1.4 GB) is loaded after generation, when the LLM has been released. 8-bit quantisation is a deviation from the paper (which ran fp16) and slightly changes the activations. A Mac with 18 GB of unified memory cannot hold the fp16 weights next to the operating system, and 8-bit loading is CUDA-only. Each run records its runtime, device and library versions in `run_info.json`.
@@ -99,7 +99,12 @@ python -m scripts.pipeline --run 03_coqa_llama2_feature_clipping --compare-clipp
 
 # recompute scores and metrics of a finished run from its saved files
 python -m scripts.pipeline --rescore notebooks/outputs/coqa_llama2_main/<timestamp>
+
+# continue an interrupted run in its own folder (same configuration; --limit may grow)
+python -m scripts.pipeline --run 01_coqa_llama2_main --resume notebooks/outputs/coqa_llama2_main/<timestamp>
 ```
+
+An interrupted run can be resumed: a question counts as saved once both its line in `generations.jsonl` and its embeddings are on disk, and every question has its own seed, so a resumed run gives the same answers and scores as an uninterrupted one (`tests/test_pipeline.py` checks this). `run_info.json` records `resumed_after`. Runs with feature clipping (03) cannot be resumed, because the memory bank of earlier answers is not saved.
 
 Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--model-id <path>` (e.g. weights on Google Drive), and `--model tiny-dev` to debug a LLaMA-2 config with TinyLlama. A `--model` run writes to `<run name>__<model>/`, so it is never confused with the real experiment. The notebooks in `notebooks/` call the same functions.
 
@@ -110,6 +115,16 @@ Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--mode
 3. Run the cells in order. The setup cell clones `main`, prints the commit and stops if it predates `fda361a`. The next cells check Hugging Face access and the GPU, and link the outputs to `MyDrive/inside-outputs` so a disconnect loses nothing already written.
 4. Run with `LIMIT = 20` first: it checks everything end to end and prints the time per question and the projected time for 500. Then set `LIMIT = None` and run the generation cell again. Use the same runtime type and `PRECISION` for 01, 02 and 03, so the three runs stay comparable.
 5. Each run folder (with its `config.yaml` and `run_info.json`, which record the precision, GPU and git commit) stays in Drive; notebook 99 compares the metrics with the paper.
+6. If the runtime disconnects, set `RESUME` to the run folder in Drive and run the generation cell again.
+
+### On Kaggle (notebooks 01–03)
+
+Kaggle's free "GPU T4 x2" accelerator has 2 × 16 GB, enough for fp16 (the paper's precision), and committed runs continue in the background for up to 12 hours.
+
+1. Once: verify your phone number in Kaggle's settings (needed for internet access). In the notebook, Add-ons > Secrets: add `GITHUB_TOKEN` (and `HF_TOKEN` for the gated Meta model) and attach them to the notebook. Settings: Accelerator *GPU T4 x2*, Internet *on*.
+2. Upload the notebook (File > Import Notebook). Set `MODEL_ID` and `PRECISION` in the model and GPU cells, and `LIMIT`.
+3. Save Version > *Save & Run All (Commit)*. The run continues with the browser closed; its outputs (the clone in `/kaggle/working`, with `notebooks/outputs/`) are kept with the version.
+4. To continue an interrupted version: add its output as an input of the notebook, set `RESUME` to the run folder under `/kaggle/input/...` (it is copied to the outputs first) and commit again.
 
 ### Outputs
 
@@ -160,7 +175,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 ## Deviations from the paper and known limitations
 
 - **Model and precision.** LLaMA-2-7B (paper Table 6) instead of LLaMA-7B (Table 1). fp16 as in the official code; `--precision 8bit` on a 16 GB GPU is a further deviation.
-- **Weights source (runs of December 2026).** While access to the gated `meta-llama/Llama-2-7b-hf` was pending, runs loaded `NousResearch/Llama-2-7b-hf` (revision `8efe6c9`), a public re-upload of the LLaMA-2-7B weights under Meta's licence with the same architecture and tokenizer. That the weights are bit-identical to Meta's was not verified. On Colab's free T4 these runs used 8-bit weights; `config.yaml` and `run_info.json` of each run record the model id, revision and precision.
+- **Weights source (runs of December 2026).** While access to the gated `meta-llama/Llama-2-7b-hf` was pending, runs loaded `NousResearch/Llama-2-7b-hf` (revision `8efe6c9`), a public re-upload of the LLaMA-2-7B weights under Meta's licence with the same architecture. That the weights are bit-identical to Meta's was not verified. Its tokenizer pads with `<unk>` (Meta's has no padding token, so this code pads with `</s>`); padding only fills sequences that have already stopped and does not change any answer or score. `config.yaml` and `run_info.json` of each run record the model id, revision and precision.
 - **Subset.** 500 seeded questions per dataset instead of the full sets, reported with bootstrap 95 % confidence intervals.
 - **top-k = 5** as stated in the paper; the official `pipeline/generate.py` defaults to `--top_k 10`.
 - **LN-Entropy** follows Eq. 2: the log-probability of each sampled token under the model's distribution. The official code instead takes, at each step, the maximum probability of the *processed* sampling distribution (temperature 0.5, top-k, top-p), which is not the probability of the sampled token.
@@ -178,7 +193,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 
 | What | Status |
 |---|---|
-| Unit and end-to-end tests (`pytest tests`) | 57 passed on transformers 5.27.1 and 4.56.2 |
+| Unit and end-to-end tests (`pytest tests`) | 68 passed on transformers 5.27.1 and 4.56.2 |
 | 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
 | 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |
@@ -195,7 +210,8 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | `configs/models.yaml says N layers` | the checkpoint does not match its models.yaml entry; fix `num_layers` there |
 | `AUROC undefined: all answers have the same correctness label` | the subset is too small or the model gets everything wrong; use more questions |
 | old input files after changing `datasets.yaml` | delete `notebooks/inputs/<dataset>_n<N>.jsonl` or run `python -m scripts.data --dataset coqa --n 500 --force` |
-| Colab disconnects during a long run | runs are not resumable. With `SAVE_TO_DRIVE = True` (the default in notebooks 01–03) the questions finished so far are already in `MyDrive/inside-outputs`; re-running starts the run over in a new folder |
+| Colab disconnects during a long run, or reports GPU usage limits | with `SAVE_TO_DRIVE = True` (the default) the questions finished so far are in `MyDrive/inside-outputs`: set `RESUME` to that run folder and run the generation cell again, later or on Kaggle |
+| `CUDA error: device-side assert triggered` in `torch.multinomial` | code older than `1d9552e`: a sampled answer that had already stopped produced NaN logits (seen with 8-bit weights); pull the latest `main` |
 | `SecretNotFoundError: HF_TOKEN` or `GITHUB_TOKEN` | add the token in Colab Secrets under that name and allow this notebook to access it |
 | `git failed: ... Authentication failed` | `GITHUB_TOKEN` is wrong, expired, or lacks read access to this repository |
 | `This checkout predates commit fda361a` | the Colab copy is old: re-run the setup cell, which pulls the latest `main` |

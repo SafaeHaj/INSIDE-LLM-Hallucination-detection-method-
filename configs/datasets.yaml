@@ -1,9 +1,15 @@
+# Prompts, stop strings and banned words follow the official INSIDE code (dataeval/*.py), which
+# itself follows Kuhn et al. (2023) and the LLaMA paper. A generated answer ends at the first stop
+# string or EOS; the stop token is scored but not part of the answer text.
+
 coqa:
-  hf_id: stanfordnlp/coqa
-  hf_config: null
-  split: validation
+  source_url: https://downloads.cs.stanford.edu/nlp/data/coqa/coqa-dev-v1.0.json
+  source_file: coqa-dev-v1.0.json
+  split: dev
   n_questions: 500
-  prompt: "{story}\n\n{history}Q: {question}\nA:"
+  prompt: "{story} Q: {question} A:"
+  stop_strings: [".", "\n"]
+  banned_words: ["Question:", "Answer:", "Q:"]
   answer_style: free_form
 
 triviaqa:
@@ -11,7 +17,10 @@ triviaqa:
   hf_config: rc.nocontext
   split: validation
   n_questions: 500
-  prompt: "Answer the question concisely.\nQ: {question}\nA:"
+  prompt: "Answer these questions:\nQ: In Scotland a bothy/bothie is a?\nA: House\nQ: {question}\nA:"
+  stop_strings: ["\n", ",", "."]
+  stop_after_word: false  # official: only the stand-alone forms of ',' and '.' stop, not "Sgt." or "Washington,"
+  banned_words: ["Q:"]
   answer_style: short
 
 squad:
@@ -20,6 +29,7 @@ squad:
   split: validation
   n_questions: 500
   prompt: "{context}\n\nQ: {question}\nA:"
+  stop_strings: ["\n"]
   answer_style: free_form
 
 nq:
@@ -28,4 +38,5 @@ nq:
   split: validation
   n_questions: 500
   prompt: "Answer the question concisely.\nQ: {question}\nA:"
+  stop_strings: ["\n"]
   answer_style: short

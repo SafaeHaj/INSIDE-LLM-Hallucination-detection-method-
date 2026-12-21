@@ -44,6 +44,21 @@ def load_run(run: str) -> dict:
     return cfg
 
 
+def swap_model(cfg: dict, model_key: str) -> dict:
+    """Run an experiment with another model from models.yaml, e.g. tiny-dev to debug a LLaMA-2 config.
+
+    The run name gets a suffix, so its outputs never land next to the real experiment's.
+    """
+    models = _read(CONFIGS / "models.yaml")
+    if model_key not in models or model_key in ("backends", "method_requirements"):
+        raise ValueError(f"Unknown model '{model_key}' in configs/models.yaml")
+    cfg = copy.deepcopy(cfg)
+    cfg["model"] = {"key": model_key, **models[model_key]}
+    cfg["run"]["name"] = f"{cfg['run']['name']}__{model_key}"
+    check_backend_supports_methods(cfg, models)
+    return cfg
+
+
 def check_backend_supports_methods(cfg: dict, models: dict) -> None:
     backend = cfg["model"]["backend"]
     supported = set(models["backends"][backend]["supports"])

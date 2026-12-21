@@ -1,7 +1,8 @@
 torch
-transformers>=4.40
+transformers>=4.56
 accelerate
-bitsandbytes
+bitsandbytes; platform_system == "Linux"
+huggingface_hub
 datasets
 sentence-transformers
 rouge-score
@@ -13,3 +14,4 @@ matplotlib
 pyyaml
 requests
 jupyter
+pytest

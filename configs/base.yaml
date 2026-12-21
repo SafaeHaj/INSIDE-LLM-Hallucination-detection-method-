@@ -6,11 +6,11 @@ paths:
   tables: tables
 
 generation:
-  num_generations: 10
+  num_generations: 10          # K
   temperature: 0.5
   top_p: 0.99
   top_k: 5
-  max_new_tokens: 64
+  max_new_tokens: 256          # official code; answers normally end at a stop string much earlier
   greedy_reference: true
 
 eigenscore:
@@ -22,7 +22,7 @@ feature_clipping:
   enabled: false
   layer: penultimate
   memory_bank_size: 3000
-  percentile: 0.2
+  percentile: 0.2              # in percent: bottom and top 0.2 % per neuron
 
 correctness:
   rouge_l_threshold: 0.5

@@ -141,3 +141,17 @@ def test_limit_overrides_the_number_of_questions(isolated_dirs):
     run_dir, df, _ = pipeline.run(deep_merge(tiny_cfg(), {"dataset": {"n_questions": 4}}), limit=2)
     assert len(df) == 2
     assert yaml.safe_load((run_dir / "config.yaml").read_text())["dataset"]["n_questions"] == 2
+
+
+def test_run_info_records_the_code_commit():
+    import subprocess
+
+    from scripts.io_utils import environment_info
+    from scripts.paths import REPO_ROOT
+
+    head = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
+    info = environment_info()
+    if head.returncode != 0:
+        pytest.skip("not running from a git clone")
+    assert info["git_commit"] == head.stdout.strip()
+    assert isinstance(info["git_uncommitted_changes"], bool)

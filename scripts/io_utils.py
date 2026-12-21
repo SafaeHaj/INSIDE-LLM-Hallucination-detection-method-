@@ -1,12 +1,13 @@
 import json
 import platform
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-from .paths import OUTPUTS
+from .paths import OUTPUTS, REPO_ROOT
 
 
 def write_jsonl(rows, path: Path) -> None:
@@ -59,7 +60,8 @@ def load_embeddings(run_dir: Path, index: int) -> np.ndarray:
 
 def environment_info(backend=None) -> dict:
     """Software and hardware the run used, for the run_info.json file."""
-    info = {"python": platform.python_version(), "platform": platform.platform(), "processor": platform.processor()}
+    info = {"python": platform.python_version(), "platform": platform.platform(), "processor": platform.processor(),
+            **git_state()}
     try:
         import torch
         import transformers
@@ -76,6 +78,18 @@ def environment_info(backend=None) -> dict:
         info["dtype"] = str(model.dtype)
         info["model_revision"] = _cached_revision(model.name_or_path)
     return info
+
+
+def git_state() -> dict:
+    """The code commit a run used, and whether tracked files had uncommitted changes."""
+    try:
+        commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+                                check=True, capture_output=True, text=True).stdout.strip()
+        changes = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--untracked-files=no"],
+                                 check=True, capture_output=True, text=True).stdout.strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):  # no git, or not a clone
+        return {"git_commit": None, "git_uncommitted_changes": None}
+    return {"git_commit": commit, "git_uncommitted_changes": bool(changes)}
 
 
 def _cached_revision(model_id: str) -> str | None:

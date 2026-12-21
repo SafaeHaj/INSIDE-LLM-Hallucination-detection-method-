@@ -63,7 +63,7 @@ pip install -r requirements.txt
 hf auth login
 ```
 
-or set the `HF_TOKEN` environment variable. On Colab, the notebooks call `huggingface_hub.login()`, which asks for the token interactively. Never write a token into a notebook, a config file or a commit. The smoke test (TinyLlama) and the unit tests need no login.
+or set the `HF_TOKEN` environment variable. On Colab, add the token once in Colab Secrets (key icon on the left) under the name `HF_TOKEN` and turn on notebook access. Notebooks 01–03 read it from there and check access to the model before anything else runs. Never write a token into a notebook, a config file or a commit. The smoke test (TinyLlama) and the unit tests need no login.
 
 ## Hardware
 
@@ -101,7 +101,15 @@ python -m scripts.pipeline --run 03_coqa_llama2_feature_clipping --compare-clipp
 python -m scripts.pipeline --rescore notebooks/outputs/coqa_llama2_main/<timestamp>
 ```
 
-Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--model-id <path>` (e.g. weights on Google Drive), and `--model tiny-dev` to debug a LLaMA-2 config with TinyLlama. A `--model` run writes to `<run name>__<model>/`, so it is never confused with the real experiment. The notebooks in `notebooks/` call the same functions and also run on Colab (set `LIMIT` in the notebook).
+Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--model-id <path>` (e.g. weights on Google Drive), and `--model tiny-dev` to debug a LLaMA-2 config with TinyLlama. A `--model` run writes to `<run name>__<model>/`, so it is never confused with the real experiment. The notebooks in `notebooks/` call the same functions.
+
+### On Colab (notebooks 01–03)
+
+1. Once: accept the licence on the `meta-llama/Llama-2-7b-hf` model page, create a read token, and add it in Colab Secrets as `HF_TOKEN` with notebook access on.
+2. Runtime > Change runtime type > A100 or L4 for fp16. On a 16 GB T4 the GPU cell stops; `PRECISION = "8bit"` there makes the run fit, as a documented deviation.
+3. Run the cells in order. The setup cell clones `main`, prints the commit and stops if it predates `fda361a`. The next cells check Hugging Face access and the GPU, and link the outputs to `MyDrive/inside-outputs` so a disconnect loses nothing already written.
+4. Run with `LIMIT = 20` first: it checks everything end to end and prints the time per question and the projected time for 500. Then set `LIMIT = None` and run the generation cell again. Use the same runtime type and `PRECISION` for 01, 02 and 03, so the three runs stay comparable.
+5. Each run folder (with its `config.yaml` and `run_info.json`, which record the precision, GPU and git commit) stays in Drive; notebook 99 compares the metrics with the paper.
 
 ### Outputs
 
@@ -110,7 +118,7 @@ Each run writes `notebooks/outputs/<run name>/<timestamp>/`:
 | File | Content |
 |---|---|
 | `config.yaml` | the full merged configuration: model id, dataset, split, seed, K, sampling parameters, thresholds |
-| `run_info.json` | model and Hub revision, device, dtype, GPU, library versions, start time, load / generation / scoring time, fraction of clipped features |
+| `run_info.json` | git commit of the code (and whether it had uncommitted changes), model and Hub revision, device, dtype, GPU, library versions, start time, load / generation / scoring time, fraction of clipped features |
 | `generations.jsonl` | per question: id, seed, question, reference answers, greedy answer and the K sampled answers, each with token ids, token log-probabilities, token logsumexp and whether it ended on a stop token |
 | `embeddings/00000.npy` … | the K × d middle-layer embeddings of each question's sampled answers |
 | `scores.csv` | per question: greedy answer, references, ROUGE-L, sentence similarity, both correctness labels, every method's score |
@@ -169,7 +177,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 
 | What | Status |
 |---|---|
-| Unit and end-to-end tests (`pytest tests`) | 56 passed on transformers 5.27.1 and 4.56.2 |
+| Unit and end-to-end tests (`pytest tests`) | 57 passed on transformers 5.27.1 and 4.56.2 |
 | 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
 | 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |
@@ -186,7 +194,10 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | `configs/models.yaml says N layers` | the checkpoint does not match its models.yaml entry; fix `num_layers` there |
 | `AUROC undefined: all answers have the same correctness label` | the subset is too small or the model gets everything wrong; use more questions |
 | old input files after changing `datasets.yaml` | delete `notebooks/inputs/<dataset>_n<N>.jsonl` or run `python -m scripts.data --dataset coqa --n 500 --force` |
-| Colab disconnects during a long run | runs are not resumable; keep the session active, or lower `n_questions` in `configs/datasets.yaml` |
+| Colab disconnects during a long run | runs are not resumable. With `SAVE_TO_DRIVE = True` (the default in notebooks 01–03) the questions finished so far are already in `MyDrive/inside-outputs`; re-running starts the run over in a new folder |
+| `SecretNotFoundError: HF_TOKEN` | add the token in Colab Secrets as `HF_TOKEN` and allow this notebook to access it |
+| `This checkout predates commit fda361a` | the Colab copy is old: re-run the setup cell, which pulls the latest `main` |
+| `... GiB is likely too little for fp16` | choose an A100 or L4 runtime, or set `PRECISION = "8bit"` in that cell (a documented deviation) |
 
 ## Roadmap
 
@@ -197,6 +208,7 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | done | `TransformersBackend`: greedy reference + K samples, token log-probs, logsumexp, middle-layer last-token embeddings |
 | done | Smoke test end to end on the tiny model (`00_smoke_test`) |
 | done | Feature clipping hook, memory bank, with/without comparison |
+| done | Colab setup: secrets, GPU and commit checks, outputs on Drive |
 | todo | Main run: CoQA, LLaMA-2-7B (`01`) on a CUDA GPU |
 | todo | Contrast run: TriviaQA (`02`) |
 | todo | Feature clipping run (`03`) |

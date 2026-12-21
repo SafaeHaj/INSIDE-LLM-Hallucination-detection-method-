@@ -105,7 +105,7 @@ Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--mode
 
 ### On Colab (notebooks 01–03)
 
-1. Once: accept the licence on the `meta-llama/Llama-2-7b-hf` model page, create a read token, and add it in Colab Secrets as `HF_TOKEN` with notebook access on.
+1. Once: accept the licence on the `meta-llama/Llama-2-7b-hf` model page, create a Hugging Face read token, and add it in Colab Secrets as `HF_TOKEN`. The repository is private, so also create a GitHub fine-grained token with read-only *Contents* access to this repository and add it as `GITHUB_TOKEN`; to open a notebook from GitHub, Colab also asks you to authorize it with GitHub. Turn on notebook access for both secrets.
 2. Runtime > Change runtime type > A100 or L4 for fp16. On a 16 GB T4 the GPU cell stops; `PRECISION = "8bit"` there makes the run fit, as a documented deviation.
 3. Run the cells in order. The setup cell clones `main`, prints the commit and stops if it predates `fda361a`. The next cells check Hugging Face access and the GPU, and link the outputs to `MyDrive/inside-outputs` so a disconnect loses nothing already written.
 4. Run with `LIMIT = 20` first: it checks everything end to end and prints the time per question and the projected time for 500. Then set `LIMIT = None` and run the generation cell again. Use the same runtime type and `PRECISION` for 01, 02 and 03, so the three runs stay comparable.
@@ -195,7 +195,8 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | `AUROC undefined: all answers have the same correctness label` | the subset is too small or the model gets everything wrong; use more questions |
 | old input files after changing `datasets.yaml` | delete `notebooks/inputs/<dataset>_n<N>.jsonl` or run `python -m scripts.data --dataset coqa --n 500 --force` |
 | Colab disconnects during a long run | runs are not resumable. With `SAVE_TO_DRIVE = True` (the default in notebooks 01–03) the questions finished so far are already in `MyDrive/inside-outputs`; re-running starts the run over in a new folder |
-| `SecretNotFoundError: HF_TOKEN` | add the token in Colab Secrets as `HF_TOKEN` and allow this notebook to access it |
+| `SecretNotFoundError: HF_TOKEN` or `GITHUB_TOKEN` | add the token in Colab Secrets under that name and allow this notebook to access it |
+| `git failed: ... Authentication failed` | `GITHUB_TOKEN` is wrong, expired, or lacks read access to this repository |
 | `This checkout predates commit fda361a` | the Colab copy is old: re-run the setup cell, which pulls the latest `main` |
 | `... GiB is likely too little for fp16` | choose an A100 or L4 runtime, or set `PRECISION = "8bit"` in that cell (a documented deviation) |
 

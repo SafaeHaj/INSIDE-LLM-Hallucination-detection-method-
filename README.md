@@ -22,43 +22,166 @@ This repository is a replication study carried out by **Hajjout Safae** and **La
 configs/
   base.yaml              paper defaults: sampling, EigenScore, feature clipping, correctness, evaluation
   models.yaml            model registry, backends (transformers / ollama) and what each backend supports
-  datasets.yaml          HF dataset ids, splits, sample sizes, prompt templates
+  datasets.yaml          data sources, sample sizes, prompt templates, stop strings
   runs/                  one file per experiment; selects model + dataset + methods + overrides
 scripts/                 helper modules imported by the notebooks
   config.py              loads and merges base + model + dataset + run, checks backend/method compatibility
-  data.py                downloads QA datasets and writes them to notebooks/inputs/ as JSONL
-  backends.py            generation interface: Hugging Face transformers (white-box) and Ollama (black-box)
+  data.py                downloads QA datasets and writes seeded subsets to notebooks/inputs/ as JSONL
+  backends.py            generation: Hugging Face transformers (white-box) and Ollama (black-box)
   scores.py              perplexity, LN-entropy, energy, lexical similarity, EigenScore
-  clipping.py            memory bank and feature clipping
+  clipping.py            memory bank and feature clipping hook
   correctness.py         ROUGE-L and sentence-similarity correctness labels
   evaluation.py          AUROC, PCC, bootstrap confidence intervals
-  pipeline.py            runs one config end to end and writes to notebooks/outputs/
+  pipeline.py            command line entry point: runs one config end to end, rescoring
   compare.py             joins our metrics with the paper's tables
+tests/                   unit and end-to-end tests (pytest)
 notebooks/
-  inputs/                local copies of the QA questions (JSONL)
-  outputs/               one folder per run: config snapshot, generations, scores, metrics
+  inputs/                local copies of the QA questions (JSONL, not versioned)
+  outputs/               one folder per run (not versioned)
   00_smoke_test.ipynb ... 04_ollama_blackbox.ipynb, 99_compare_with_paper.ipynb
 tables/                  results transcribed from INSIDE and the surveys (see tables/README.md)
 docs/                    paper and reading notes
 ```
 
-## Backends
+## Installation
 
-| Backend | Where | Supports | Methods it can run |
-|---|---|---|---|
-| `transformers` | Colab GPU (LLaMA-2-7B, 8-bit) | generation, token log-probs, full logits, hidden states, activation hooks | all |
-| `ollama` | local machine | generation, token log-probs | perplexity, LN-entropy, lexical similarity |
-
-Ollama's API returns text and token log-probabilities, but not intermediate hidden states. EigenScore (middle-layer embeddings), feature clipping (penultimate-layer activations) and energy (full logits) therefore need the `transformers` backend. `config.py` refuses run configs that ask a backend for a method it cannot provide.
-
-## Usage
+Python 3.10 or newer.
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-python -m scripts.data --dataset coqa --n 500
 ```
 
-Then open a notebook in `notebooks/`. Each notebook loads a run config from `configs/runs/`, fetches its inputs, runs the pipeline and writes results to `notebooks/outputs/<run name>/<timestamp>/`. On Colab the first cells clone the repository and install the requirements. LLaMA-2-7B is gated on Hugging Face, so request access and log in with a token first.
+`bitsandbytes` (8-bit loading) is installed on Linux only; it needs a CUDA GPU.
+
+### Hugging Face access (LLaMA-2 runs only)
+
+`meta-llama/Llama-2-7b-hf` is gated. Accept the licence on its model page with your Hugging Face account, create a read token, then log in once on the machine that runs the experiments:
+
+```bash
+hf auth login
+```
+
+or set the `HF_TOKEN` environment variable. On Colab, the notebooks call `huggingface_hub.login()`, which asks for the token interactively. Never write a token into a notebook, a config file or a commit. The smoke test (TinyLlama) and the unit tests need no login.
+
+## Hardware
+
+| Run | Model | Weights | Peak memory (estimate) | Where it runs |
+|---|---|---|---|---|
+| tests | tiny random LLaMA (2 layers) | < 10 MB | < 1 GB | any CPU |
+| 00 smoke | TinyLlama-1.1B, fp16 | 2.2 GB | ~4 GB | laptop GPU (CUDA or Apple MPS) or CPU |
+| 01–03 | LLaMA-2-7B, fp16 | 13.5 GB | ~20 GB | GPU with ≥ 24 GB (A100, L4, A10G) |
+| 01–03 | LLaMA-2-7B, `--precision 8bit` | 7 GB | ~13 GB | 16 GB CUDA GPU (Colab T4) |
+
+The peak estimate adds the KV cache of K = 10 sequences: 0.5 MB per token per sequence for LLaMA-2-7B, and CoQA prompts reach 875 tokens (median 410) plus up to 256 new tokens. The sentence-similarity model (`nli-roberta-large`, 1.4 GB) is loaded after generation, when the LLM has been released. 8-bit quantisation is a deviation from the paper (which ran fp16) and slightly changes the activations. A Mac with 18 GB of unified memory cannot hold the fp16 weights next to the operating system, and 8-bit loading is CUDA-only. Each run records its runtime, device and library versions in `run_info.json`.
+
+## Running the experiments
+
+Every experiment is one command. `--limit N` runs only the first N questions; the questions are a fixed seeded shuffle, so a limited run is a prefix of the full one.
+
+```bash
+# unit and end-to-end tests (downloads a few MB of tiny models)
+python -m pytest tests
+
+# 00 smoke test: TinyLlama, 10 CoQA questions, K = 5 (about a minute on an Apple M3 Pro)
+python -m scripts.pipeline --run 00_smoke_tiny_coqa
+
+# 01 main claim: CoQA, LLaMA-2-7B, 500 questions, K = 10
+python -m scripts.pipeline --run 01_coqa_llama2_main --limit 20   # check the setup first
+python -m scripts.pipeline --run 01_coqa_llama2_main
+
+# 02 contrast: TriviaQA, LLaMA-2-7B
+python -m scripts.pipeline --run 02_triviaqa_llama2_contrast
+
+# 03 feature clipping: runs the CoQA config twice, without and with clipping
+python -m scripts.pipeline --run 03_coqa_llama2_feature_clipping --compare-clipping
+
+# recompute scores and metrics of a finished run from its saved files
+python -m scripts.pipeline --rescore notebooks/outputs/coqa_llama2_main/<timestamp>
+```
+
+Options: `--precision {fp32,fp16,bf16,8bit}`, `--device {cuda,mps,cpu}`, `--model-id <path>` (e.g. weights on Google Drive), and `--model tiny-dev` to debug a LLaMA-2 config with TinyLlama. A `--model` run writes to `<run name>__<model>/`, so it is never confused with the real experiment. The notebooks in `notebooks/` call the same functions and also run on Colab (set `LIMIT` in the notebook).
+
+### Outputs
+
+Each run writes `notebooks/outputs/<run name>/<timestamp>/`:
+
+| File | Content |
+|---|---|
+| `config.yaml` | the full merged configuration: model id, dataset, split, seed, K, sampling parameters, thresholds |
+| `run_info.json` | model and Hub revision, device, dtype, GPU, library versions, start time, load / generation / scoring time, fraction of clipped features |
+| `generations.jsonl` | per question: id, seed, question, reference answers, greedy answer and the K sampled answers, each with token ids, token log-probabilities, token logsumexp and whether it ended on a stop token |
+| `embeddings/00000.npy` … | the K × d middle-layer embeddings of each question's sampled answers |
+| `scores.csv` | per question: greedy answer, references, ROUGE-L, sentence similarity, both correctness labels, every method's score |
+| `metrics.csv` | per method: AUCs (with bootstrap 95 % CI), AUCr, PCC with ROUGE-L and with sentence similarity, accuracy |
+
+Scores and metrics are always computed from `generations.jsonl` and `embeddings/` read back from disk, so `--rescore` reproduces them exactly. With `--compare-clipping`, the clipping run's folder also holds `comparison_no_fc_vs_fc.csv`.
+
+## How the implementation follows the paper
+
+Where the paper is silent, we follow the authors' official code ([D2I-ai/eigenscore](https://github.com/D2I-ai/eigenscore)), which builds on Kuhn et al. (2023) and Lin et al. (2023).
+
+**Generation** (`scripts/backends.py`). For each question, one greedy answer and K = 10 sampled answers (temperature 0.5, top-p 0.99, top-k 5) from the same prompt. Every decoding parameter is set explicitly, because `generate()` otherwise fills unset fields from the checkpoint's `generation_config.json` (LLaMA-2 ships temperature 0.6 and top-p 0.9 there). Sampling is seeded per question (`seed + question index`), so any question can be regenerated on its own. An answer ends at the first stop token or EOS; the stop token is scored but not part of the answer text.
+
+**What each score uses.**
+
+| Score | Answers | Quantity |
+|---|---|---|
+| Perplexity (Eq. 1) | greedy | mean negative log-probability of the generated tokens |
+| Energy | greedy | mean over tokens of −logsumexp(logits), T = 1 |
+| LN-Entropy (Eq. 2) | K samples | mean over samples of the length-normalised negative log-probability |
+| Lexical Similarity | K samples | mean pairwise ROUGE-L |
+| EigenScore (Eq. 4–6) | K samples | mean log-eigenvalue of Σ + αI, α = 10⁻³ |
+| correctness label | greedy | ROUGE-L > 0.5 / nli-roberta-large cosine > 0.9, best over the reference answers |
+
+Token log-probabilities are those of the tokens actually generated, under the model's own distribution (raw logits, temperature 1), not under the temperature-scaled and truncated sampling distribution. For the greedy answer this is the maximum softmax probability of the paper's notation. Only two numbers per token are kept (log-probability and logsumexp); the vocabulary logits are reduced right after each `generate()` call.
+
+**Sentence embedding.** The paper uses "the last token embedding in the middle layer, layer index int(L/2)". In Hugging Face's `hidden_states` tuple, index 0 is the token embedding and index i the output of block i, so we take `hidden_states[L // 2]` (16 for LLaMA-2-7B), the same index as the official code. Figure 3 of the paper calls it "layer 17" because it counts the embedding layer as 1. A forward hook on block L/2 records the last position of every forward pass. The embedding is the state at the last answer token, i.e. the pass in which that token is the input (the pass that emits the stop token). A test recomputes it with a separate forward pass.
+
+**EigenScore.** Σ = Zᵀ J_d Z / (d − 1): J_d centres each embedding over its d features (Eq. 4), and the 1/(d − 1) factor is what `torch.cov` applies in the official code. It matters because α = 10⁻³ is only small relative to that scale. We use the natural log (Eq. 6); the official code uses log10, which rescales the score without changing AUROC or PCC. A test checks our value against the official function.
+
+**Data.** CoQA: the 7,983 questions of the official dev file, prompt `"{story} Q: {question} A:"` without the conversation history, references = gold answer + the three additional annotations (only the Stanford file has these, not the Hugging Face copy). TriviaQA: rc.nocontext validation, deduplicated to 9,960 questions, the official one-shot prompt `"Answer these questions:\nQ: In Scotland a bothy/bothie is a?\nA: House\nQ: …\nA:"`, scored against `answer.value` as in the official code. Stop tokens are the official ones: CoQA stops at `.` and newline; TriviaQA at newline and the stand-alone forms of `,` and `.`, so `Sgt. Pepper` stays whole.
+
+**Feature clipping** (`scripts/clipping.py`). The official repository does not contain it. Our reading:
+- *Layer.* "Penultimate layer" as in the OOD methods the paper builds on (ReAct): the feature vector entering the final linear layer, i.e. the input of the LM head. Clipping there changes the next-token distribution, which is why LN-Entropy and Lexical Similarity change too in Table 2.
+- *Memory bank.* A FIFO of the last N = 3000 feature vectors, one per sequence per decoding step (at prefill, one copy of the shared prompt). Thresholds per neuron are the 0.2th and 99.8th percentiles (p = 0.2 means 0.2 %), with NumPy's linear interpolation.
+- *When.* Only for the K sampled answers, so the greedy answer and therefore the correctness labels are identical with and without clipping. Clipping starts once the bank is full (after 13 CoQA questions in our TinyLlama run; it depends on answer lengths); earlier, percentiles over a few tokens would just be their min and max. `clipping_active` in `scores.csv` marks the clipped questions.
+- *KV cache.* Each decoding pass sees one new position, and the cache holds keys and values of the decoder blocks, upstream of the LM head, so nothing is clipped twice.
+
+## Deviations from the paper and known limitations
+
+- **Model and precision.** LLaMA-2-7B (paper Table 6) instead of LLaMA-7B (Table 1). fp16 as in the official code; `--precision 8bit` on a 16 GB GPU is a further deviation.
+- **Subset.** 500 seeded questions per dataset instead of the full sets, reported with bootstrap 95 % confidence intervals.
+- **`max_new_tokens = 256`** as in the official code (the paper does not say); answers normally stop far earlier.
+- **Banned words.** The official CoQA config bans the first token of framing words such as "Question:"; we ban the full token sequences of `Question:`, `Answer:`, `Q:`, which avoids banning common single tokens.
+- **Stopping is token-based**, as in the official code: a period merged into another token (e.g. `").`) does not end the answer, which then runs to the next newline or stop token.
+- **Feature clipping** is our interpretation (see above); the first questions of a run, until the bank holds 3,000 features, are not clipped.
+- **MPS only:** transformers runs one discarded extra forward pass per `generate()`; it is excluded from the embeddings, but with clipping enabled its features enter the memory bank. CUDA does not do this.
+- **TriviaQA has no LLaMA-2-7B row in the paper**; the comparison point is LLaMA-7B (Table 1).
+
+## Validation status
+
+| What | Status |
+|---|---|
+| Unit and end-to-end tests (`pytest tests`) | 55 passed |
+| 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
+| Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
+| 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |
+
+The TinyLlama runs only show that the pipeline works on real data; their metrics are not a reproduction of anything (TinyLlama is not in the paper and the samples are tiny).
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `401` / `GatedRepoError` for `meta-llama/Llama-2-7b-hf` | accept the licence on the model page, then `hf auth login` (or set `HF_TOKEN`) |
+| `precision '8bit' needs bitsandbytes on a CUDA GPU` | use `--precision fp16` on a ≥ 24 GB GPU, or run on a CUDA machine |
+| CUDA out of memory with fp16 on a 16 GB GPU | `--precision 8bit` |
+| `configs/models.yaml says N layers` | the checkpoint does not match its models.yaml entry; fix `num_layers` there |
+| `AUROC undefined: all answers have the same correctness label` | the subset is too small or the model gets everything wrong; use more questions |
+| old input files after changing `datasets.yaml` | delete `notebooks/inputs/<dataset>_n<N>.jsonl` or run `python -m scripts.data --dataset coqa --n 500 --force` |
+| Colab disconnects during a long run | runs are not resumable; keep the session active, or lower `n_questions` in `configs/datasets.yaml` |
 
 ## Roadmap
 
@@ -66,20 +189,14 @@ Then open a notebook in `notebooks/`. Each notebook loads a run config from `con
 |---|---|
 | done | One-page brief and choice of review paper |
 | done | Repository skeleton, configs, reference tables |
-| todo | `TransformersBackend`: load model, greedy reference + K samples, keep log-probs, logits and middle-layer last-token embeddings |
-| todo | Smoke test end to end on the tiny model (`00_smoke_test`) |
-| todo | Main run: CoQA, LLaMA-2-7B (`01`) |
+| done | `TransformersBackend`: greedy reference + K samples, token log-probs, logsumexp, middle-layer last-token embeddings |
+| done | Smoke test end to end on the tiny model (`00_smoke_test`) |
+| done | Feature clipping hook, memory bank, with/without comparison |
+| todo | Main run: CoQA, LLaMA-2-7B (`01`) on a CUDA GPU |
 | todo | Contrast run: TriviaQA (`02`) |
-| todo | Feature clipping hook and run (`03`) |
+| todo | Feature clipping run (`03`) |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
 | todo | Comparison with paper and surveys (`99`), slides |
-
-## Points the paper leaves underspecified
-
-- Prompt templates and few-shot formatting for each dataset.
-- Generation length and stop criteria.
-- The exact CoQA / TriviaQA preprocessing and subset used. We follow Lin et al. (2023) where possible.
-- Whether feature clipping is applied during sampling of all K answers or only during embedding extraction.
 
 ## Remarks
 

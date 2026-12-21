@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Experiment inputs and outputs: downloaded datasets and generated runs are recreated by
+# scripts/data.py and scripts/pipeline.py and are too large to version.
+notebooks/inputs/*
+!notebooks/inputs/.gitkeep
+notebooks/outputs/*
+!notebooks/outputs/.gitkeep

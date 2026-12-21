@@ -3,8 +3,8 @@ model: tiny-dev
 dataset: coqa
 overrides:
   dataset:
-    n_questions: 5
+    n_questions: 10
   generation:
-    num_generations: 3
-    max_new_tokens: 24
-methods: [perplexity, ln_entropy, lexical_similarity, eigenscore]
+    num_generations: 5
+    max_new_tokens: 64
+methods: [perplexity, ln_entropy, energy, lexical_similarity, eigenscore]

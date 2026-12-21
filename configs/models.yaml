@@ -1,7 +1,7 @@
 llama2-7b:
   backend: transformers
   hf_id: meta-llama/Llama-2-7b-hf
-  precision: 8bit
+  precision: fp16   # as in the official code; use --precision 8bit on a 16 GB GPU
   num_layers: 32
   hidden_size: 4096
   gated: true

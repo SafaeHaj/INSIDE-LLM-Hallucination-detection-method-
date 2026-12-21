@@ -160,6 +160,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 ## Deviations from the paper and known limitations
 
 - **Model and precision.** LLaMA-2-7B (paper Table 6) instead of LLaMA-7B (Table 1). fp16 as in the official code; `--precision 8bit` on a 16 GB GPU is a further deviation.
+- **Weights source (runs of December 2026).** While access to the gated `meta-llama/Llama-2-7b-hf` was pending, runs loaded `NousResearch/Llama-2-7b-hf` (revision `8efe6c9`), a public re-upload of the LLaMA-2-7B weights under Meta's licence with the same architecture and tokenizer. That the weights are bit-identical to Meta's was not verified. On Colab's free T4 these runs used 8-bit weights; `config.yaml` and `run_info.json` of each run record the model id, revision and precision.
 - **Subset.** 500 seeded questions per dataset instead of the full sets, reported with bootstrap 95 % confidence intervals.
 - **top-k = 5** as stated in the paper; the official `pipeline/generate.py` defaults to `--top_k 10`.
 - **LN-Entropy** follows Eq. 2: the log-probability of each sampled token under the model's distribution. The official code instead takes, at each step, the maximum probability of the *processed* sampling distribution (temperature 0.5, top-k, top-p), which is not the probability of the sampled token.

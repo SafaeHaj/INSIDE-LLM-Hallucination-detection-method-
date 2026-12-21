@@ -155,3 +155,34 @@ def test_run_info_records_the_code_commit():
         pytest.skip("not running from a git clone")
     assert info["git_commit"] == head.stdout.strip()
     assert isinstance(info["git_uncommitted_changes"], bool)
+
+
+def test_outputs_linked_to_drive_do_not_count_as_code_changes(tmp_path, monkeypatch):
+    """On Colab, notebooks/outputs becomes a link to Google Drive, so git sees its tracked .gitkeep as
+    deleted. That is not a change to the code that produced the results; an edited script is."""
+    import subprocess
+
+    from scripts import io_utils
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "scores.py").write_text("x = 1\n")
+    (tmp_path / "notebooks" / "outputs").mkdir(parents=True)
+    (tmp_path / "notebooks" / "outputs" / ".gitkeep").touch()
+    git("add", ".")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+    monkeypatch.setattr(io_utils, "REPO_ROOT", tmp_path)
+
+    outputs = tmp_path / "notebooks" / "outputs"
+    (outputs / ".gitkeep").unlink()
+    outputs.rmdir()
+    drive = tmp_path.parent / "drive"
+    drive.mkdir()
+    outputs.symlink_to(drive)
+    assert io_utils.git_state()["git_uncommitted_changes"] is False
+
+    (tmp_path / "scripts" / "scores.py").write_text("x = 2\n")
+    assert io_utils.git_state()["git_uncommitted_changes"] is True

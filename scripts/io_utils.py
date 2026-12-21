@@ -80,13 +80,20 @@ def environment_info(backend=None) -> dict:
     return info
 
 
+RESULT_PATHS = ("scripts", "configs", "tables", "requirements.txt")
+
+
 def git_state() -> dict:
-    """The code commit a run used, and whether tracked files had uncommitted changes."""
+    """The code commit a run used, and whether the files that produce results had uncommitted changes.
+
+    Only code, configs and reference tables count: on Colab, notebooks/outputs is replaced by a link
+    to Google Drive, which git reports as a deleted tracked file.
+    """
     try:
         commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
                                 check=True, capture_output=True, text=True).stdout.strip()
-        changes = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--untracked-files=no"],
-                                 check=True, capture_output=True, text=True).stdout.strip()
+        changes = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--untracked-files=no",
+                                  "--", *RESULT_PATHS], check=True, capture_output=True, text=True).stdout.strip()
     except (FileNotFoundError, subprocess.CalledProcessError):  # no git, or not a clone
         return {"git_commit": None, "git_uncommitted_changes": None}
     return {"git_commit": commit, "git_uncommitted_changes": bool(changes)}

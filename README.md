@@ -153,6 +153,11 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 
 - **Model and precision.** LLaMA-2-7B (paper Table 6) instead of LLaMA-7B (Table 1). fp16 as in the official code; `--precision 8bit` on a 16 GB GPU is a further deviation.
 - **Subset.** 500 seeded questions per dataset instead of the full sets, reported with bootstrap 95 % confidence intervals.
+- **top-k = 5** as stated in the paper; the official `pipeline/generate.py` defaults to `--top_k 10`.
+- **LN-Entropy** follows Eq. 2: the log-probability of each sampled token under the model's distribution. The official code instead takes, at each step, the maximum probability of the *processed* sampling distribution (temperature 0.5, top-k, top-p), which is not the probability of the sampled token.
+- **Energy** uses the raw logits of the greedy answer; the official code uses the processed scores, which differ only where a banned word is masked.
+- **Embedding token for answers ending in EOS.** The official code indexes `hidden_states[num_tokens - 2]`; for answers ending in a stop token (`.`, newline) this is the same token as ours, for answers ending in EOS it is one token earlier.
+- **Seeds.** The official code seeds once (2023); we seed each question with `42 + index`, so any question can be regenerated alone. This changes which samples are drawn, not the protocol.
 - **`max_new_tokens = 256`** as in the official code (the paper does not say); answers normally stop far earlier.
 - **Banned words.** The official CoQA config bans the first token of framing words such as "Question:"; we ban the full token sequences of `Question:`, `Answer:`, `Q:`, which avoids banning common single tokens.
 - **Stopping is token-based**, as in the official code: a period merged into another token (e.g. `").`) does not end the answer, which then runs to the next newline or stop token.
@@ -164,7 +169,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 
 | What | Status |
 |---|---|
-| Unit and end-to-end tests (`pytest tests`) | 55 passed |
+| Unit and end-to-end tests (`pytest tests`) | 56 passed on transformers 5.27.1 and 4.56.2 |
 | 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
 | 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |

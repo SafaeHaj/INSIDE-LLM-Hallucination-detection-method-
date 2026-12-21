@@ -122,7 +122,7 @@ Scores and metrics are always computed from `generations.jsonl` and `embeddings/
 
 Where the paper is silent, we follow the authors' official code ([D2I-ai/eigenscore](https://github.com/D2I-ai/eigenscore)), which builds on Kuhn et al. (2023) and Lin et al. (2023).
 
-**Generation** (`scripts/backends.py`). For each question, one greedy answer and K = 10 sampled answers (temperature 0.5, top-p 0.99, top-k 5) from the same prompt. Every decoding parameter is set explicitly, because `generate()` otherwise fills unset fields from the checkpoint's `generation_config.json` (LLaMA-2 ships temperature 0.6 and top-p 0.9 there). Sampling is seeded per question (`seed + question index`), so any question can be regenerated on its own. An answer ends at the first stop token or EOS; the stop token is scored but not part of the answer text.
+**Generation** (`scripts/backends.py`). For each question, one greedy answer and K = 10 sampled answers (temperature 0.5, top-p 0.99, top-k 5) from the same prompt. Every decoding parameter is set explicitly, and the checkpoint's own `generation_config.json` is discarded on load except for the token ids: LLaMA-2's sets `do_sample: true` with its own temperature and top-p, and transformers 4.50–4.5x merges such values into ours for checkpoints saved with transformers ≥ 4.50 (for example a copy saved to Google Drive), which would turn the greedy answer into a sampled one. Sampling is seeded per question (`seed + question index`), so any question can be regenerated on its own. An answer ends at the first stop token or EOS; the stop token is scored but not part of the answer text.
 
 **What each score uses.**
 

@@ -141,6 +141,26 @@ def test_sampling_ignores_the_checkpoint_generation_defaults(backend):
     assert before == after
 
 
+def test_greedy_stays_greedy_with_a_sampling_checkpoint_config(backend, tmp_path):
+    """A checkpoint saved with a recent transformers whose generation_config.json says do_sample=true
+    (as LLaMA-2's does), e.g. a copy saved to Google Drive. transformers 4.50-4.5x would merge it into
+    the greedy config if load() kept it."""
+    from transformers import GenerationConfig
+
+    backend.model.save_pretrained(tmp_path)
+    backend.tokenizer.save_pretrained(tmp_path)
+    GenerationConfig(do_sample=True, temperature=0.9, top_p=0.6, bos_token_id=1, eos_token_id=2).save_pretrained(tmp_path)
+    local = TransformersBackend(tiny_cfg(model={"hf_id": str(tmp_path)})).load()
+    assert not local.model.generation_config.do_sample
+
+    prompt = prompt_ids(local)
+    references = [local.generate(PROMPT, seed=seed).reference for seed in range(3)]
+    assert all(r.token_ids == references[0].token_ids for r in references)
+    with torch.inference_mode():
+        logits = local.model(torch.tensor([prompt + references[0].token_ids])).logits[0, len(prompt) - 1:-1]
+    assert logits.argmax(-1).tolist() == references[0].token_ids
+
+
 def test_sampling_uses_the_configured_parameters(backend):
     config = backend._generation_config(sample=True, num_sequences=10)
     g = backend.cfg["generation"]

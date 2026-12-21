@@ -146,7 +146,7 @@ class TransformersBackend(Backend):
         self.clipper = None
 
     def load(self):
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
 
         m = self.cfg["model"]
         self.device = pick_device(m.get("device", "auto"))
@@ -159,6 +159,15 @@ class TransformersBackend(Backend):
         if "device_map" not in kwargs:
             self.model.to(self.device)
         self.model.eval()
+        # LLaMA-2's generation_config.json sets do_sample=true with its own temperature and top-p.
+        # transformers 4.50-4.5x merges such checkpoint values into a passed config wherever ours equals
+        # the library default (do_sample=False does), which turned the greedy reference into sampling
+        # for checkpoints saved with transformers >= 4.50. Only the token ids are kept from it.
+        self.model.generation_config = GenerationConfig(
+            bos_token_id=self.tokenizer.bos_token_id,
+            eos_token_id=self.tokenizer.eos_token_id,
+            pad_token_id=self.tokenizer.pad_token_id,
+        )
 
         actual_layers = len(decoder_layers(self.model))
         if m.get("num_layers") not in (None, actual_layers):
@@ -195,9 +204,8 @@ class TransformersBackend(Backend):
         return index
 
     def _generation_config(self, sample: bool, num_sequences: int):
-        """A complete decoding setup. Every field that changes the output distribution is set here,
-        because generate() fills unset fields from the checkpoint's own generation_config.json
-        (LLaMA-2 ships temperature 0.6 and top-p 0.9 there)."""
+        """A complete decoding setup: every field that changes the output distribution is set here,
+        so nothing depends on generation defaults (load() also discards the checkpoint's own)."""
         from transformers import GenerationConfig
 
         g = self.cfg["generation"]

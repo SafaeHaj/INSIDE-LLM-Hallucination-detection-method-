@@ -1,5 +1,5 @@
 # Failure analysis of EigenScore (python -m analysis.run). Every choice that could change a finding
-# is fixed here, before any LLaMA-2 result is seen. The NLI model, the second definition of "same meaning"
+# is fixed here, before the analysis is run on LLaMA-2. The NLI model, the second definition of "same meaning"
 # and min_informative_questions were settled while checking the workflow on a 60-question TinyLlama debug
 # run, which is not evidence. Nothing in this file affects the reproduction runs.
 seed: 42

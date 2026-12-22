@@ -115,10 +115,11 @@ def answers(result: dict, cfg: dict) -> list[tuple[str, str]]:
             f"{_ci(gap, 'eigenscore_minus_score', 'gap_ci_low', 'gap_ci_high', 100, 1)} points). ")
     r = _row(counting, quantity="AUROC(EigenScore) at equal n_distinct", label=primary)
     if r is not None and not np.isfinite(r["value"]):
-        text += "Too few questions share a count with both correct and wrong answers to test what the hidden states add beyond the count."
+        text += "Too few questions share a count with both correct and wrong answers to test whether EigenScore holds information that the count lacks."
     elif r is not None:
         verdict = {1: "it still ranks answers better than chance", -1: "it ranks answers worse than chance", 0: "it is not distinguishable from chance"}[_direction(r["ci_low"], r["ci_high"], 0.5)]
-        text += f"Among questions with the same count, {verdict} (AUROC {_ci(r, 'value', 'ci_low', 'ci_high', 100, 1)}): this is what the hidden states add beyond the count."
+        text += (f"Exploratory: among questions with the same count, {verdict} (AUROC {_ci(r, 'value', 'ci_low', 'ci_high', 100, 1)}). This does not isolate the hidden "
+                 "states, because EigenScore also depends on how often each answer is repeated, which the count ignores.")
     out.append(("What does this reveal about the limits of representation-based uncertainty estimation?", text))
     return out
 
@@ -135,7 +136,7 @@ def _meaning_verdict(pairs: pd.DataFrame) -> str:
             "so this alone says nothing about meaning. ")
     if not np.isfinite(controlled["value"]):
         return text + f"At similar wording only {int(controlled['informative_questions'])} questions allow a comparison, too few for a conclusion. "
-    verdict = {1: "the hidden states still separate meanings, so they encode more than wording", -1: "different meanings are closer than paraphrases",
+    verdict = {1: "the hidden states still separate meanings, which suggests that they encode more than wording", -1: "different meanings are closer than paraphrases",
                0: "no separation by meaning is detectable"}[_direction(controlled["ci_low"], controlled["ci_high"], 0.5)]
     return text + f"At similar wording, {verdict} ({_ci(controlled, 'value', 'ci_low', 'ci_high')}, {int(controlled['informative_questions'])} questions). "
 
@@ -148,7 +149,7 @@ def harmless_variation(result: dict, primary: str) -> str:
         parts.append("Too few questions have varying samples to split EigenScore into meaning and wording.")
     else:
         parts.append(f"On average {_ci(share, 'value', 'ci_low', 'ci_high', 100, 0)} % of EigenScore's rise above its minimum disappears when paraphrases "
-                     f"are treated as repetitions ({int(share['informative_questions'])} questions): that part reflects wording, not meaning.")
+                     f"are treated as repetitions ({int(share['informative_questions'])} questions): under the strict definition of the same meaning, that part reflects wording. The share depends on the definition (see the table of both definitions).")
     rate = lambda kind: _row(t["variation"], variation=kind, answer="correct")
     reworded, identical = rate("one meaning, several wordings"), rate("identical answers")
     if np.isfinite(reworded["flagged_rate"]):
@@ -239,6 +240,9 @@ def build(results: list[dict], cfg: dict) -> str:
     method = ["## Method and limitations", "",
               f"- Intervals are {100 * s['confidence_level']:.0f} % percentile intervals from {s['bootstrap_samples']} bootstrap resamples of whole clusters "
               "(CoQA stories, TriviaQA questions). Differences are paired: both sides use the same resamples.",
+              "- Only the group gaps are corrected for multiple comparisons. All other results are exploratory. An interval that includes the null value "
+              "means that nothing was detected; it is not evidence of equivalence.",
+              "- An AUROC at equal count (or length) uses only pairs of a wrong and a correct answer that share the value, so each value weighs in proportion to its number of such pairs.",
               f"- Groups under {s['min_group_size']} questions, or with fewer than {s['min_class_size']} correct or wrong answers, get no metrics.",
               "- All comparisons are observational. Answer length, question type and domain are correlated with each other and with difficulty, "
               "so a gap between groups does not show that the grouping variable causes it.",

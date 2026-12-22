@@ -48,7 +48,7 @@ def stratified_auroc(wrong, risk, strata) -> float:
     """AUROC over the (wrong, correct) pairs that share a stratum.
 
     It asks whether the score still ranks answers once the stratifying variable is held fixed: 0.5
-    means that everything the score knows, the strata already know.
+    is chance. Every pair has equal weight, so a stratum weighs (wrong x correct) of its rows.
     """
     wrong, risk, strata = np.asarray(wrong, dtype=bool), np.asarray(risk), np.asarray(strata)
     concordant = pairs = 0.0

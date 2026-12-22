@@ -202,11 +202,11 @@ def build_report(methods, gaps, cfg, info: dict) -> str:
     if not info["clipping"]:
         lines += ["EigenScore with feature clipping is missing: no run with clipping was given.", ""]
     lines += ["## Method and limitations", "",
-              f"- The main comparison is EigenScore minus distinct answers with the {LABELS[primary]} label; it was chosen before any LLaMA-2 result was seen. "
-              "The others are secondary, and their intervals are not corrected for multiple comparisons.",
+              f"- The main comparison is EigenScore minus distinct answers with the {LABELS[primary]} label; it was chosen before the count was computed on LLaMA-2. "
+              "The others are secondary and exploratory, and their intervals are not corrected for multiple comparisons.",
               f"- Intervals: {s['bootstrap_samples']} bootstrap resamples (seed {cfg['seed']}) of whole clusters, since CoQA questions about one story are not independent. "
               "Differences are paired: both methods are scored on the same resampled questions.",
-              "- \"Inconclusive\" means that the interval includes 0. It is not evidence of equality.",
+              "- \"Inconclusive\" means that the interval includes 0: no improvement was detected. It is not evidence of equivalence; no equivalence margin was set in advance.",
               "- Distinct answers: lower-cased, without punctuation and a/an/the, white space collapsed. Paraphrases count as different answers.",
               "- The count has at most K values, so it has many ties; a tie counts one half in the AUROC.",
               "- Correctness labels are automatic, and the result holds for one model, dataset, layer, K and temperature.",

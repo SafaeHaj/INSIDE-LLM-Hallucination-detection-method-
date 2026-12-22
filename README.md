@@ -23,7 +23,7 @@ configs/
   base.yaml              paper defaults: sampling, EigenScore, feature clipping, correctness, evaluation
   models.yaml            model registry, backends (transformers / ollama) and what each backend supports
   datasets.yaml          data sources, sample sizes, prompt templates, stop strings
-  analysis.yaml          settings of the failure analysis, fixed before any LLaMA-2 result was seen
+  analysis.yaml          settings of the failure analysis, fixed before it was run on LLaMA-2
   runs/                  one file per experiment; selects model + dataset + methods + overrides
 scripts/                 helper modules imported by the notebooks
   config.py              loads and merges base + model + dataset + run, checks backend/method compatibility
@@ -140,14 +140,14 @@ It writes `notebooks/outputs/failure_analysis/<timestamp>/`: `report.md`, and pe
 
 | Question | How it is tested |
 |---|---|
-| Does EigenScore only count different answers? | Repeated answers have identical embeddings, so they add only eigenvalues at the α floor. We compare EigenScore with the plain count of different answers (paired AUROC gap), and compute its AUROC among questions with the same count: 50 means the hidden states add nothing to the count. |
+| Does EigenScore only count different answers? | Repeated answers have identical embeddings, so they add only eigenvalues at the α floor. We compare EigenScore with the plain count of different answers (paired AUROC gap), and compute its AUROC among questions with the same count (exploratory): above 50 means that EigenScore holds some information the count lacks. That can be how often each answer is repeated, so it is not proof of a contribution from the hidden states. |
 | A. Answer length | AUROC and error rates per length quantile; correlation with length among correct and among wrong answers separately, and with correctness and the count of different answers held fixed; AUROC at equal length |
 | B. Score distributions | overlap of the classes, misses and false alarms with a cross-fitted G-mean threshold, most extreme examples |
 | C. Semantic uncertainty or harmless variation? | Answers are grouped by meaning with an NLI model (`cross-encoder/nli-deberta-v3-large`). Paraphrases are then given one shared embedding and EigenScore is recomputed: the drop is the part of the score due to wording. We test whether this merged score detects errors better, and how often correct answers that vary only in wording are flagged |
 | Do hidden states encode meaning beyond wording? | Within a question, are answers with different meanings further apart than paraphrases? The raw comparison is not informative, because paraphrases share words and last tokens (the embedding is the last-token state), so the conclusion uses only pairs with similar wording |
 | D. Question characteristics | CoQA domain (metadata); question form, reference answer type and context dependence (documented rules in `analysis/questions.py`) |
 
-- **Statistics.** 95 % intervals resample whole CoQA stories, since questions about one story are not independent. Group gaps are Holm-corrected. Groups under 50 questions, or with under 15 correct or wrong answers, get no metrics.
+- **Statistics.** 95 % intervals resample whole CoQA stories, since questions about one story are not independent. Group gaps are Holm-corrected; all other results of this analysis are exploratory and uncorrected. Groups under 50 questions, or with under 15 correct or wrong answers, get no metrics.
 - **Two definitions of "same meaning".** Strict: each answer entails the other (Kuhn et al. 2023). Lenient: one entails the other and neither contradicts. On a 60-question TinyLlama debug run the strict rule often split answers that only add detail, and the wording share of EigenScore went from 17 % (strict) to 56 % (lenient). Every semantic conclusion is therefore reported under both, and marked when they disagree.
 - **Evidence rule.** Runs with a debug model or fewer than 200 questions are refused; `--allow-debug` accepts them, but the report then answers no research question.
 - **Sample size.** At an AUROC of 78.6, the 95 % margin is about ±4 points for 500 questions and ±8 for a quarter of them. Subgroup differences need more: `--limit 2000` (or `LIMIT = 2000` in the notebooks) runs 2,000 questions, of which the first 500 are the configured ones.
@@ -164,10 +164,36 @@ python -m analysis.baseline notebooks/outputs/coqa_llama2_feature_clipping_fc_of
 Notebook `03` with `LIMIT = None` produces both folders. Without `--fc`, any single run works and the clipping rows are left out. Results go to `notebooks/outputs/baseline_comparison/<timestamp>/`: `report.md`, `comparison.png`/`.pdf`, `auroc.csv` and `differences.csv`.
 
 - **Baseline.** The number of different answers among the K samples. Answers are the same if they are equal after lower-casing, deleting punctuation and a/an/the, and collapsing white space. The count on exact tokens is reported as a robustness check.
-- **Main comparison**, chosen before any LLaMA-2 result: EigenScore minus the count, correctness by sentence similarity. EigenScore with feature clipping is compared with EigenScore, with the count, and with the count over its own samples, because clipping changes the samples.
+- **Main comparison**, chosen before the count was computed on LLaMA-2 (EigenScore's own result was already known): EigenScore minus the count, correctness by sentence similarity. EigenScore with feature clipping is compared with EigenScore, with the count, and with the count over its own samples, because clipping changes the samples.
 - **Data checks.** The two runs must have the same questions, seeds, reference answers, greedy answers and correctness labels, or the comparison stops. The report also confirms that texts and hidden states belong to the same samples, and that samples differ only where clipping was active.
-- **Decision rule.** A method is called better only if the paired 95 % interval of the AUROC difference excludes 0. Otherwise the comparison is *inconclusive*, which does not mean that the methods are equal.
-- **Status.** No LLaMA-2 result yet. Debug runs are refused unless `--allow-debug` is given, and then marked as not evidence.
+- **Decision rule.** A method is called better only if the paired 95 % interval of the AUROC difference excludes 0. Otherwise the comparison is *inconclusive*: no improvement was detected, which is not evidence that the methods are equivalent. We set no equivalence margin in advance and claim no equivalence.
+- **Evidence.** Debug runs are refused unless `--allow-debug` is given, and then marked as not evidence.
+
+#### Results on LLaMA-2-7B (December 2026)
+
+Run 03 from Kaggle: 500 CoQA questions from 318 stories, generated without and with clipping (code `74060cd`, `NousResearch/Llama-2-7b-hf` revision `8efe6c9`, fp16, 2 × T4). 326 greedy answers are wrong and 174 correct by sentence similarity. All data checks passed: questions, reference answers, seeds, greedy answers and labels are identical in both runs, and clipping was active for 497 questions and changed the samples of 298.
+
+| Method | AUROC, sentence similarity [95 % CI] | AUROC, ROUGE-L [95 % CI] |
+|---|---|---|
+| EigenScore | 78.0 [73.8, 82.1] | 78.7 [74.3, 82.9] |
+| Distinct answers | 78.1 [74.0, 82.2] | 78.1 [73.7, 82.2] |
+| Distinct answers (exact tokens) | 77.5 [73.2, 81.5] | 77.7 [73.4, 81.8] |
+| EigenScore + FC | 77.6 [73.3, 81.7] | 78.6 [74.3, 82.8] |
+| Distinct answers (FC samples) | 78.3 [74.1, 82.5] | 78.9 [74.5, 83.0] |
+
+| Paired difference in AUROC points | Sentence similarity [95 % CI] | ROUGE-L [95 % CI] | Verdict |
+|---|---|---|---|
+| **EigenScore minus distinct answers** (main comparison) | **-0.1 [-1.7, 1.7]** | 0.6 [-1.2, 2.4] | inconclusive |
+| EigenScore minus distinct answers (exact tokens) | 0.6 [-0.7, 1.9] | 1.0 [-0.5, 2.5] | inconclusive |
+| EigenScore + FC minus EigenScore | -0.4 [-1.5, 0.6] | -0.0 [-1.2, 1.0] | inconclusive |
+| EigenScore + FC minus distinct answers | -0.5 [-2.6, 1.5] | 0.6 [-1.5, 2.6] | inconclusive |
+| EigenScore + FC minus distinct answers (FC samples) | -0.7 [-2.5, 1.0] | -0.2 [-2.1, 1.5] | inconclusive |
+
+- **Main result: no improvement over counting was detected.** EigenScore separates wrong from correct answers well, but so does the count. The comparison is inconclusive, not evidence of equivalence: any difference inside the interval, up to 1.7 points either way, remains compatible with the data.
+- **Exploratory: a weak signal at equal count.** Wrong and correct answers are compared only within groups of questions with the same number of different answers (exact tokens). The AUROC over these pairs is 58.4 [52.5, 64.5], where 50 is chance. Three reasons for caution: only 4,834 of the 56,724 wrong-correct pairs (8.5 %) share a count; the interval is not corrected for multiple comparisons, and with the normalised count of the main comparison it almost reaches 50 (57.0 [50.9, 63.4], computed from `questions.csv`); and EigenScore also depends on how often each answer is repeated (9 + 1 against 5 + 5), which the count ignores. The result therefore does not show that the hidden states themselves add information.
+- **No improvement from feature clipping was detected.** The comparison is inconclusive and does not show that clipping has no effect. The paper reports +1.1 points for LLaMA-7B, a different model.
+- **Exploratory: meaning or wording?** Unresolved. Wording alone accounts for 29 % of EigenScore's rise under the strict definition of "same meaning" and 62 % under the lenient one. The NLI labels behind these shares have not been checked by hand.
+- **Scope.** One model (a re-upload of Meta's weights, not verified to be identical), one dataset, one temperature and layer, automatic correctness labels. The secondary intervals are not corrected for multiple comparisons.
 
 ## How the implementation follows the paper
 
@@ -220,10 +246,11 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 
 | What | Status |
 |---|---|
-| Unit and end-to-end tests (`pytest tests`) | 57 passed on transformers 5.27.1 and 4.56.2 |
+| Unit and end-to-end tests (`pytest tests`) | 57 pipeline tests passed on transformers 5.27.1 and 4.56.2; all 119 tests, including the 62 of `analysis/`, passed on 5.27.1 |
 | 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
-| 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |
+| 01, 02 with LLaMA-2-7B, 500 questions | executed on Kaggle; not analysed on this branch |
+| 03 with LLaMA-2-7B, 500 CoQA questions, without and with clipping | executed on Kaggle (fp16, 2 × T4); analysed under "Does EigenScore beat counting answers?" |
 
 The TinyLlama runs only show that the pipeline works on real data; their metrics are not a reproduction of anything (TinyLlama is not in the paper and the samples are tiny).
 
@@ -253,13 +280,13 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | done | Smoke test end to end on the tiny model (`00_smoke_test`) |
 | done | Feature clipping hook, memory bank, with/without comparison |
 | done | Colab setup: secrets, GPU and commit checks, outputs on Drive |
-| done | Failure-analysis workflow (`analysis/`), checked on debug runs only |
-| todo | Main run: CoQA, LLaMA-2-7B (`01`) on a CUDA GPU |
-| todo | Contrast run: TriviaQA (`02`) |
-| todo | Feature clipping run (`03`) |
+| done | Failure-analysis workflow (`analysis/`) |
+| done | Main run: CoQA, LLaMA-2-7B (`01`), on Kaggle |
+| done | Contrast run: TriviaQA (`02`), on Kaggle |
+| done | Feature clipping run (`03`), on Kaggle |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
-| done | EigenScore against counting answers (`analysis/baseline.py`), checked on debug runs only |
-| todo | Failure analysis and baseline comparison of the LLaMA-2 runs |
+| done | EigenScore against counting answers (`analysis/baseline.py`) on LLaMA-2 CoQA |
+| todo | Hand check of the NLI labels (`semantic_audit.csv`); failure analysis of the TriviaQA run |
 | todo | Comparison with paper and surveys (`99`), slides |
 
 ## Remarks

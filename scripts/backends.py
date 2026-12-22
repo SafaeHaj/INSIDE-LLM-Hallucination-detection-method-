@@ -76,6 +76,10 @@ def model_load_kwargs(precision: str, device: str) -> dict:
     if device == "cpu" and precision != "fp32":
         warnings.warn(f"precision '{precision}' is slow or unsupported on CPU; loading in fp32 instead")
         precision = "fp32"
+    if device == "cuda" and torch.cuda.device_count() > 1:
+        # e.g. Kaggle's two 16 GB T4s: LLaMA-2-7B in fp16 (13.5 GB) plus the KV cache of K = 10 answers
+        # does not fit on one, so its layers are spread over all GPUs. The computation is the same.
+        return {"dtype": dtypes[precision], "device_map": "auto"}
     return {"dtype": dtypes[precision]}
 
 
@@ -107,6 +111,34 @@ def stop_token_ids(tokenizer, stop_strings: list[str], after_word: bool = True) 
                 raise ValueError(f"Stop string {stop!r} is not a single token for {tokenizer.name_or_path}")
             ids.add(token_id)
     return sorted(ids)
+
+
+class FinishedRowGuard:
+    """Logits processor for generate(): rows that already stopped cannot break sampling.
+
+    After a row emits a stop token, generate() keeps running it on padding tokens and discards what it
+    samples; nothing after the stop token is used (see answer_length). Those padded positions can still
+    give NaN logits: in an 8-bit LLaMA-2 run padded with <unk>, one did, and torch.multinomial then
+    aborted the CUDA context mid-run. Finished rows therefore get uniform scores. Rows still answering
+    are left as they are, and NaN or +inf in one of them raises an error rather than being sampled from.
+    transformers runs custom processors after the banned-word mask and before temperature/top-k/top-p.
+    """
+
+    def __init__(self, prompt_length: int, stop_ids: list[int]):
+        self.prompt_length = prompt_length
+        self.stop_ids = stop_ids
+
+    def __call__(self, input_ids, scores):
+        import torch
+
+        generated = input_ids[:, self.prompt_length:]
+        finished = torch.isin(generated, torch.tensor(self.stop_ids, device=generated.device)).any(dim=1)
+        invalid = torch.isnan(scores).any(dim=1) | torch.isposinf(scores).any(dim=1) | ~torch.isfinite(scores).any(dim=1)
+        broken = (invalid & ~finished).nonzero().flatten().tolist()
+        if broken:
+            raise FloatingPointError(f"Invalid logits (NaN, +inf or all -inf) at answer step {generated.shape[1] + 1} "
+                                     f"of sequences {broken}, which had not stopped yet")
+        return torch.where(finished[:, None], torch.zeros_like(scores), scores)
 
 
 def answer_length(token_ids: list[int], stop_ids: list[int]) -> tuple[int, bool]:
@@ -227,13 +259,15 @@ class TransformersBackend(Backend):
 
     def _run_generate(self, inputs, config, clip: bool) -> list[Generation]:
         import torch
+        from transformers import LogitsProcessorList
 
         prompt_length = inputs["input_ids"].shape[1]
         # hidden_states[i] is the output of block i - 1 in the module list
         layer = decoder_layers(self.model)[self.embedding_layer - 1]
         clipping = self.clipper.attached(self.model) if clip else nullcontext()
+        guard = LogitsProcessorList([FinishedRowGuard(prompt_length, self.stop_ids)])
         with torch.inference_mode(), capture_last_position(layer) as states, clipping:
-            out = self.model.generate(**inputs, generation_config=config)
+            out = self.model.generate(**inputs, generation_config=config, logits_processor=guard)
 
         new_tokens = out.sequences[:, prompt_length:]
         num_steps = len(out.logits)

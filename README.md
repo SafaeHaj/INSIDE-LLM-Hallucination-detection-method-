@@ -319,7 +319,8 @@ The same 500 questions, generated twice: without clipping, then with clipping (N
 
 - **The gain does not reproduce here**: every change is under half a point, in both directions, far inside the intervals; the paper reports +1.1 to +1.8 AUROC for LLaMA-7B. Greedy answers, and therefore the correctness labels, are identical in both passes by construction.
 - The pass without clipping gives exactly the metrics of run 01 (same questions, same per-question seeds): runs are deterministic on this setup.
-- Possible reasons, none tested: the paper's numbers are for LLaMA-7B, not LLaMA-2-7B; the paper does not fully specify where and when features are clipped, so our implementation is an interpretation (see "How the implementation follows the paper"); and gains of 1–2 points are within what a 500-question subset can resolve only with a paired test, which we did not run. What this run does show is that, as implemented here, clipping neither helps nor hurts EigenScore on LLaMA-2-7B CoQA.
+- Possible reasons, none tested: the paper's numbers are for LLaMA-7B, not LLaMA-2-7B; the paper does not fully specify where and when features are clipped, so our implementation is an interpretation (see "How the implementation follows the paper"); and the 500-question subset is small.
+- **No improvement from clipping was detected, and the comparison is inconclusive.** A paired bootstrap over the same questions gives −0.4 AUROC_s points (95 % CI −1.5 to 0.6) for EigenScore with clipping minus without. The interval includes 0, so this run shows neither a benefit nor a harm, and it is not evidence that clipping has no effect. Details are under "Does EigenScore beat counting answers?".
 
 ## Troubleshooting
 

@@ -213,7 +213,7 @@ def test_finished_row_guard_refuses_invalid_logits_in_an_unfinished_answer(bad):
 def test_nan_logits_after_a_stop_token_neither_break_nor_change_sampling(monkeypatch):
     """Regression: the 8-bit LLaMA-2 CoQA run aborted at question 28 (CUDA assert in torch.multinomial)
     because a sampled answer that had already stopped, then fed padding tokens, produced NaN logits.
-    Here every row that has stopped gets NaN logits on purpose (the tiny tokenizer also pads with <unk>)."""
+    Here every row that has stopped gets NaN logits on purpose, whatever padding token it is then fed."""
     b = TransformersBackend(tiny_cfg(generation={"num_generations": 8, "max_new_tokens": 12})).load()
     first = b.generate(PROMPT, seed=3).samples[0].token_ids
     b.stop_ids = sorted({*b.stop_ids, first[1]})  # make some samples stop early while others go on

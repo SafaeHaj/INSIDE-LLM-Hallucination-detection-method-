@@ -70,11 +70,15 @@ def environment_info(backend=None) -> dict:
         if torch.cuda.is_available():
             info["gpu"] = torch.cuda.get_device_name(0)
             info["gpu_memory_gb"] = round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1)
+            info["gpu_count"] = torch.cuda.device_count()
     except ImportError:
         pass
     model = getattr(backend, "model", None)
     if model is not None:
         info["device"] = str(model.device)
+        device_map = getattr(model, "hf_device_map", None)
+        if device_map:
+            info["device_map_devices"] = sorted({str(d) for d in device_map.values()})
         info["dtype"] = str(model.dtype)
         info["model_revision"] = _cached_revision(model.name_or_path)
     return info

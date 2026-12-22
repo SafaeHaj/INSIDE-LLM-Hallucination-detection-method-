@@ -183,7 +183,14 @@ class TransformersBackend(Backend):
         m = self.cfg["model"]
         self.device = pick_device(m.get("device", "auto"))
         self.tokenizer = AutoTokenizer.from_pretrained(m["hf_id"])
-        if self.tokenizer.pad_token_id is None:
+        # Sequences that have stopped keep going through the model, fed the padding token, until the
+        # last one stops: their tokens are discarded, but their logits are still sampled from and their
+        # features still reach feature clipping's memory bank. meta-llama/Llama-2-7b-hf declares no
+        # padding token, so EOS is used. Its byte-identical mirror NousResearch/Llama-2-7b-hf declares
+        # <unk>, whose embedding is almost zero (norm 0.0004, median 1.1): fed to a stopped sequence in
+        # fp16 it gave NaN logits, and one NaN row makes sampling fail for the whole batch. Both
+        # therefore pad with EOS, which gives the mirror exactly the inputs of the original.
+        if self.tokenizer.pad_token_id in (None, self.tokenizer.unk_token_id):
             self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
 
         kwargs = model_load_kwargs(m["precision"], self.device)

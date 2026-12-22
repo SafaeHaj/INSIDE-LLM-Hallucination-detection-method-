@@ -1,3 +1,4 @@
+import argparse
 import json
 
 import numpy as np
@@ -143,6 +144,48 @@ def test_limit_overrides_the_number_of_questions(isolated_dirs):
     assert yaml.safe_load((run_dir / "config.yaml").read_text())["dataset"]["n_questions"] == 2
 
 
+def test_merged_shards_are_the_run_made_in_one_go(isolated_dirs):
+    """Shards (--questions) keep their seeds, and --merge joins them into exactly the run made in one go."""
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity", "lexical_similarity", "eigenscore"])
+    whole_dir, whole_df, _ = pipeline.run(cfg)
+    shard_dirs = [pipeline.run(cfg, questions=q)[0] for q in [(2, 4), (0, 2)]]
+    assert shard_dirs[0].parent.name == f"{cfg['run']['name']}_q2-4"
+    assert [r["seed"] for r in io_utils.read_jsonl(shard_dirs[0] / "generations.jsonl")] == [cfg["seed"] + 2, cfg["seed"] + 3]
+    assert json.loads((shard_dirs[0] / "run_info.json").read_text())["question_range"] == [2, 4]
+
+    with pytest.raises(ValueError, match="cover"):
+        pipeline.merge_runs(shard_dirs[:1])
+    with pytest.raises(ValueError, match="not a shard"):
+        pipeline.merge_runs([whole_dir])
+    merged = pipeline.merge_runs(shard_dirs)
+
+    assert merged.parent == whole_dir.parent and merged != whole_dir
+    for name in ["generations.jsonl", "scores.csv"]:
+        assert (merged / name).read_bytes() == (whole_dir / name).read_bytes(), name
+    pd.testing.assert_frame_equal(pd.read_csv(merged / "metrics.csv"), pd.read_csv(whole_dir / "metrics.csv"))
+    for i in range(4):
+        np.testing.assert_array_equal(io_utils.load_embeddings(merged, i), io_utils.load_embeddings(whole_dir, i))
+    assert yaml.safe_load((merged / "config.yaml").read_text()) == yaml.safe_load((whole_dir / "config.yaml").read_text())
+    info = json.loads((merged / "run_info.json").read_text())
+    assert info["n_questions"] == 4 and [s["question_range"] for s in info["shards"]] == [[0, 2], [2, 4]]
+    assert sorted(p.name for p in (merged / "shards").iterdir()) == sorted(d.parent.name for d in shard_dirs)
+
+    rescored_df, _ = pipeline.rescore(merged)
+    pd.testing.assert_frame_equal(rescored_df, whole_df)
+
+
+def test_bad_question_ranges_are_refused(isolated_dirs):
+    cfg = tiny_cfg(dataset={"n_questions": 4})
+    for bad in [(0, 5), (2, 2), (-1, 2)]:
+        with pytest.raises(ValueError, match="not within"):
+            pipeline.run(cfg, questions=bad)
+    with pytest.raises(ValueError, match="feature clipping"):
+        pipeline.run(deep_merge(cfg, {"feature_clipping": {"enabled": True}}), questions=(0, 2))
+    assert pipeline.question_range("3992:7983") == (3992, 7983)
+    with pytest.raises(argparse.ArgumentTypeError):
+        pipeline.question_range("3992")
+
+
 def test_run_info_records_the_code_commit():
     import subprocess
 
@@ -237,3 +280,32 @@ def test_resume_refuses_feature_clipping(isolated_dirs):
     run_dir, _, _ = pipeline.run(cfg, limit=2)
     with pytest.raises(ValueError, match="feature clipping cannot be resumed"):
         pipeline.run(cfg, resume=run_dir)
+
+
+def test_an_interrupted_shard_is_resumed_in_its_own_folder(isolated_dirs):
+    """A shard's records start at its first question; resuming it keeps them and its question range."""
+    import shutil
+
+    cfg = tiny_cfg(dataset={"n_questions": 4}, methods=["perplexity", "eigenscore"])
+    shard_dir, shard_df, _ = pipeline.run(cfg, questions=(1, 4))
+
+    cut = shard_dir.parent / "interrupted"
+    shutil.copytree(shard_dir, cut)
+    lines = (cut / "generations.jsonl").read_text().splitlines()
+    (cut / "generations.jsonl").write_text(lines[0] + "\n" + lines[1][:40])
+    for i in (2, 3):
+        (cut / "embeddings" / f"{i:05d}.npy").unlink()
+    for name in ["scores.csv", "metrics.csv", "run_info.json"]:
+        (cut / name).unlink()
+
+    assert pipeline.completed_questions(cut, deep_merge(cfg, {"dataset": {"question_range": [1, 4]}})) == 1
+    run_dir, df, _ = pipeline.run(cfg, questions=(1, 4), resume=cut)
+    assert run_dir == cut
+    assert io_utils.read_jsonl(cut / "generations.jsonl") == io_utils.read_jsonl(shard_dir / "generations.jsonl")
+    for i in range(1, 4):
+        assert np.array_equal(io_utils.load_embeddings(cut, i), io_utils.load_embeddings(shard_dir, i))
+    pd.testing.assert_frame_equal(df, shard_df)
+    info = json.loads((cut / "run_info.json").read_text())
+    assert info["question_range"] == [1, 4] and info["resumed_after"] == 1 and info["questions_generated"] == 2
+    with pytest.raises(ValueError, match="different configuration"):
+        pipeline.run(cfg, resume=cut)  # the same folder without its question range

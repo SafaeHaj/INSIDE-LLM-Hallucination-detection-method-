@@ -1,9 +1,23 @@
-#### **INSIDE: LLMs internal states retain the power of hallucination detection**
+## **Survey on Hallucination estimation methods**
+
+Why Uncertainty? 
+	- LLMs effect on society demands a greater uncertainty estimation study
+	- previously studied in traditional neural networks (Bayesian and ensemble methods), not easily transferable to LLMs
+	- other surveys focus far less on methods specifically applied to LLMs (could be presented as a table in presentation)
 
 
+Uncertainty sources:
+- aleatoric: inherent in data - incomplete information and inherent properties of natural language -> no remedy
+- epistemic: lack of knowledge - underrepresented data -> remedy: improve training datasets and models
 
+How to estimate uncertainty and confidence?
+- 4 avenues of LLM uncertainty estimation
+	- Verbalizing methods: heuristic
+	- Latent information methods: predicted probability based, probability distribution based, hidden states based (PAPER OF CHOICE)
+	- Consistency-based methods: agreement based, similarity based
+	- Semantic clustering methods: explicit clustering, implicit clustering
 
-
+## **INSIDE: LLMs internal states retain the power of hallucination detection**
 Motivation behind curbing knowledge hallucinations -> concerns on security + reliability of LLMs
 
 

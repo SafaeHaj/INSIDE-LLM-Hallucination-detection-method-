@@ -1,0 +1,729 @@
+{
+  "run": "notebooks/outputs/coqa_llama2_feature_clipping__tiny-dev_fc_off/20261222-120759",
+  "generations_sha256": "f93df506b750af36",
+  "evidence": false,
+  "evidence_reason": "model 'tiny-dev' is not one of the studied models ['llama2-7b', 'opt-6.7b']",
+  "notes": [
+    "The run used code with uncommitted changes.",
+    "1 questions have at least one sampled answer cut at max_new_tokens."
+  ],
+  "analysis_config": {
+    "seed": 42,
+    "evidence": {
+      "models": [
+        "llama2-7b",
+        "opt-6.7b"
+      ],
+      "min_questions": 200
+    },
+    "labels": {
+      "primary": "correct_sentsim",
+      "secondary": "correct_rouge"
+    },
+    "statistics": {
+      "bootstrap_samples": 2000,
+      "confidence_level": 0.95,
+      "min_group_size": 50,
+      "min_class_size": 15,
+      "min_informative_questions": 30,
+      "length_quantiles": 4,
+      "threshold_folds": 5
+    },
+    "eigenvalues": {
+      "floor_factor": 2.0
+    },
+    "semantic": {
+      "model": "cross-encoder/nli-deberta-v3-large",
+      "revision": "bab4bc7178836f731dcfd18c06ca9def0a137712",
+      "batch_size": 32,
+      "high_diversity_clusters": 3,
+      "audit_pairs": 60
+    },
+    "report": {
+      "examples_per_type": 8
+    }
+  },
+  "analysis_code": {
+    "git_commit": "cd43a1be04ffe54856fca48798b6b6b28d3b91bd",
+    "git_uncommitted_changes": false
+  },
+  "methods": [],
+  "groups": [
+    {
+      "grouping": "greedy_length",
+      "group": "2-4",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 3,
+      "accuracy": 0.4,
+      "median_eigenscore": -5.7606480918,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "2-4",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 2,
+      "accuracy": 0.6,
+      "median_eigenscore": -5.7606480918,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "5-6",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 2,
+      "accuracy": 0.6,
+      "median_eigenscore": -5.2579817546,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "5-6",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 5,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.2579817546,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "7-10",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 3,
+      "accuracy": 0.4,
+      "median_eigenscore": -5.1360163954,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "7-10",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 5,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.1360163954,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "12-55",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 5,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "greedy_length",
+      "group": "12-55",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 4,
+      "accuracy": 0.2,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "cnn",
+      "label": "correct_sentsim",
+      "n": 4,
+      "n_wrong": 2,
+      "accuracy": 0.5,
+      "median_eigenscore": -5.4933968612,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "cnn",
+      "label": "correct_rouge",
+      "n": 4,
+      "n_wrong": 4,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.4933968612,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "gutenberg",
+      "label": "correct_sentsim",
+      "n": 6,
+      "n_wrong": 5,
+      "accuracy": 0.1666666667,
+      "median_eigenscore": -5.1574233265,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "gutenberg",
+      "label": "correct_rouge",
+      "n": 6,
+      "n_wrong": 6,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.1574233265,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "mctest",
+      "label": "correct_sentsim",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.17488656,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "mctest",
+      "label": "correct_rouge",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.17488656,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "race",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 2,
+      "accuracy": 0.6,
+      "median_eigenscore": -5.5256881645,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "race",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 2,
+      "accuracy": 0.6,
+      "median_eigenscore": -5.5256881645,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "wikipedia",
+      "label": "correct_sentsim",
+      "n": 4,
+      "n_wrong": 3,
+      "accuracy": 0.25,
+      "median_eigenscore": -5.603317844,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "source",
+      "group": "wikipedia",
+      "label": "correct_rouge",
+      "n": 4,
+      "n_wrong": 3,
+      "accuracy": 0.25,
+      "median_eigenscore": -5.603317844,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "entity",
+      "label": "correct_sentsim",
+      "n": 7,
+      "n_wrong": 5,
+      "accuracy": 0.2857142857,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "entity",
+      "label": "correct_rouge",
+      "n": 7,
+      "n_wrong": 5,
+      "accuracy": 0.2857142857,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "explanation",
+      "label": "correct_sentsim",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1146552392,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "explanation",
+      "label": "correct_rouge",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1146552392,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "number_or_date",
+      "label": "correct_sentsim",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1476808521,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "number_or_date",
+      "label": "correct_rouge",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1476808521,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "what",
+      "label": "correct_sentsim",
+      "n": 6,
+      "n_wrong": 3,
+      "accuracy": 0.5,
+      "median_eigenscore": -5.2044194778,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "what",
+      "label": "correct_rouge",
+      "n": 6,
+      "n_wrong": 4,
+      "accuracy": 0.3333333333,
+      "median_eigenscore": -5.2044194778,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "yes_no",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 3,
+      "accuracy": 0.4,
+      "median_eigenscore": -5.1686305818,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "question_form",
+      "group": "yes_no",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 5,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.1686305818,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "long",
+      "label": "correct_sentsim",
+      "n": 1,
+      "n_wrong": 0,
+      "accuracy": 1.0,
+      "median_eigenscore": -5.1360163954,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "long",
+      "label": "correct_rouge",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.1360163954,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "number",
+      "label": "correct_sentsim",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1476808521,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "number",
+      "label": "correct_rouge",
+      "n": 1,
+      "n_wrong": 1,
+      "accuracy": 0.0,
+      "median_eigenscore": -6.1476808521,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "short",
+      "label": "correct_sentsim",
+      "n": 13,
+      "n_wrong": 9,
+      "accuracy": 0.3076923077,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "short",
+      "label": "correct_rouge",
+      "n": 13,
+      "n_wrong": 9,
+      "accuracy": 0.3076923077,
+      "median_eigenscore": -5.3315231548,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "yes_no",
+      "label": "correct_sentsim",
+      "n": 5,
+      "n_wrong": 3,
+      "accuracy": 0.4,
+      "median_eigenscore": -5.17488656,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "gold_type",
+      "group": "yes_no",
+      "label": "correct_rouge",
+      "n": 5,
+      "n_wrong": 5,
+      "accuracy": 0.0,
+      "median_eigenscore": -5.17488656,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "context_dependent",
+      "group": "context-dependent",
+      "label": "correct_sentsim",
+      "n": 10,
+      "n_wrong": 6,
+      "accuracy": 0.4,
+      "median_eigenscore": -5.2128549221,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "context_dependent",
+      "group": "context-dependent",
+      "label": "correct_rouge",
+      "n": 10,
+      "n_wrong": 9,
+      "accuracy": 0.1,
+      "median_eigenscore": -5.2128549221,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "context_dependent",
+      "group": "self-contained",
+      "label": "correct_sentsim",
+      "n": 10,
+      "n_wrong": 7,
+      "accuracy": 0.3,
+      "median_eigenscore": -5.5301675613,
+      "status": "insufficient",
+      "p_holm": null
+    },
+    {
+      "grouping": "context_dependent",
+      "group": "self-contained",
+      "label": "correct_rouge",
+      "n": 10,
+      "n_wrong": 7,
+      "accuracy": 0.3,
+      "median_eigenscore": -5.5301675613,
+      "status": "insufficient",
+      "p_holm": null
+    }
+  ],
+  "length_associations": [
+    {
+      "length": "greedy_tokens",
+      "with": "eigenscore",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "eigenscore",
+      "subset": "correct only",
+      "n": 7,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "eigenscore",
+      "subset": "wrong only",
+      "n": 13,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "wrong answer",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "n_distinct",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "eigenscore",
+      "subset": "all, given correctness",
+      "n": 20,
+      "spearman": 0.0239720188,
+      "ci_low": -0.4542457501,
+      "ci_high": 0.6117581789,
+      "p": 0.9320518422
+    },
+    {
+      "length": "greedy_tokens",
+      "with": "eigenscore",
+      "subset": "all, given correctness and n_distinct",
+      "n": 20,
+      "spearman": 0.2642878235,
+      "ci_low": -0.2764112905,
+      "ci_high": 0.7448919719,
+      "p": 0.3239546487
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "eigenscore",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "eigenscore",
+      "subset": "correct only",
+      "n": 7,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "eigenscore",
+      "subset": "wrong only",
+      "n": 13,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "wrong answer",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "n_distinct",
+      "subset": "all",
+      "n": 20,
+      "spearman": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p": null
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "eigenscore",
+      "subset": "all, given correctness",
+      "n": 20,
+      "spearman": -0.0856545143,
+      "ci_low": -0.6079938367,
+      "ci_high": 0.5427907675,
+      "p": 0.7780804093
+    },
+    {
+      "length": "mean_sample_tokens",
+      "with": "eigenscore",
+      "subset": "all, given correctness and n_distinct",
+      "n": 20,
+      "spearman": -0.3123264022,
+      "ci_low": -0.7382473565,
+      "ci_high": 0.4658288974,
+      "p": 0.3095196948
+    }
+  ],
+  "distributions": [
+    {
+      "label": "correct_sentsim",
+      "class": "correct",
+      "n": 7,
+      "mean": -5.5716488634,
+      "sd": 0.4679221171,
+      "q10": -6.0303892074,
+      "q25": -5.8845477267,
+      "q50": -5.7288119677,
+      "q75": -5.3308522799,
+      "q90": -4.9930610719,
+      "share_all_samples_identical": 0.0,
+      "overlap_coefficient": 0.2967032967
+    },
+    {
+      "label": "correct_sentsim",
+      "class": "wrong",
+      "n": 13,
+      "mean": -5.3351150922,
+      "sd": 0.4123246942,
+      "q10": -6.0278333319,
+      "q25": -5.3315231548,
+      "q50": -5.2508232841,
+      "q75": -5.1686305818,
+      "q90": -4.95881171,
+      "share_all_samples_identical": 0.0,
+      "overlap_coefficient": 0.2967032967
+    },
+    {
+      "label": "correct_rouge",
+      "class": "correct",
+      "n": 4,
+      "mean": -5.6806159292,
+      "sd": 0.3055999737,
+      "q10": -5.9341075807,
+      "q25": -5.8225979093,
+      "q50": -5.7205968973,
+      "q75": -5.5786149172,
+      "q90": -5.3951395031,
+      "share_all_samples_identical": 0.0,
+      "overlap_coefficient": 0.1875
+    },
+    {
+      "label": "correct_rouge",
+      "class": "wrong",
+      "n": 16,
+      "mean": -5.3522234078,
+      "sd": 0.4459554242,
+      "q10": -6.0889786075,
+      "q25": -5.5764691153,
+      "q50": -5.2245058052,
+      "q75": -5.1180181387,
+      "q90": -4.855568441,
+      "share_all_samples_identical": 0.0,
+      "overlap_coefficient": 0.1875
+    }
+  ],
+  "counting": [
+    {
+      "quantity": "Spearman(EigenScore, n_distinct)",
+      "label": "",
+      "null": 0.0,
+      "n": 20,
+      "value": 0.8457925428,
+      "ci_low": 0.6234805158,
+      "ci_high": 0.950471858,
+      "p": 1.279347284e-24
+    },
+    {
+      "quantity": "share with n_distinct = eigenvalues above the floor",
+      "label": "",
+      "null": null,
+      "n": 20,
+      "value": 0.6,
+      "ci_low": 0.4,
+      "ci_high": 0.8002380952,
+      "p": null
+    }
+  ],
+  "error_profile": [
+    {
+      "outcome": "undetermined",
+      "n": 20,
+      "median_greedy_tokens": 6.5,
+      "median_mean_sample_tokens": 7.9,
+      "median_n_distinct": 7.0,
+      "median_n_distinct_text": 7.0,
+      "median_sentence_similarity": 0.6420382261,
+      "median_rouge_l": 0.3095238095,
+      "share_labels_disagree": 0.35,
+      "share_exact_match": 0.1
+    }
+  ]
+}

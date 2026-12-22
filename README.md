@@ -130,6 +130,8 @@ Kaggle's free "GPU T4 x2" accelerator has 2 × 16 GB, enough for fp16 (the paper
 
 ### Outputs
 
+The LLaMA-2 results, figures and reports are versioned; [`notebooks/outputs/README.md`](notebooks/outputs/README.md) says which ones to use. New runs stay git-ignored unless added with `git add -f`.
+
 Each run writes `notebooks/outputs/<run name>/<timestamp>/`:
 
 | File | Content |

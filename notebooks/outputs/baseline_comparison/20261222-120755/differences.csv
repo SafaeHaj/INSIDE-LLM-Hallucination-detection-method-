@@ -1,0 +1,5 @@
+method,minus,label,n,n_wrong,n_correct,difference,ci_low,ci_high,verdict
+eigenscore,count,correct_sentsim,60,42,18,-0.051587301587301626,-0.11688333625833619,0.006034623151586186,inconclusive
+eigenscore,exact_count,correct_sentsim,60,42,18,-0.06547619047619047,-0.13869543650793645,0.001988871635610733,inconclusive
+eigenscore,count,correct_rouge,60,45,15,-0.028148148148148144,-0.09527584204413465,0.03852295824094596,inconclusive
+eigenscore,exact_count,correct_rouge,60,45,15,-0.023703703703703782,-0.10069551085176083,0.06606209199709857,inconclusive

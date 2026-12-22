@@ -1,0 +1,39 @@
+{
+  "run": "coqa_llama2_feature_clipping__tiny-dev_fc_on",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset": "coqa",
+  "split": "dev",
+  "n_questions": 20,
+  "seed": 42,
+  "generation": {
+    "num_generations": 10,
+    "temperature": 0.5,
+    "top_p": 0.99,
+    "top_k": 5,
+    "max_new_tokens": 256,
+    "greedy_reference": true
+  },
+  "feature_clipping": {
+    "enabled": true,
+    "layer": "penultimate",
+    "memory_bank_size": 3000,
+    "percentile": 0.2
+  },
+  "started": "2026-12-22T12:09:12",
+  "load_seconds": 3.0,
+  "generation_seconds": 66.3,
+  "environment": {
+    "python": "3.13.1",
+    "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "git_commit": "d6de839504184bba4be4c507f8be5b966635875c",
+    "git_uncommitted_changes": true,
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "device": "mps:0",
+    "dtype": "torch.float16",
+    "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6"
+  },
+  "clipped_feature_fraction": 0.0033695746527777778,
+  "scoring_seconds": 2.4
+}

@@ -1,0 +1,5 @@
+quantity,null,n,informative_questions,value,ci_low,ci_high,p
+P(different meanings are further apart): hidden-state distance,0.5,10174,297,0.7993835088620601,0.7746192315536258,0.8249329501614625,5.461208528912849e-120
+P(different meanings are further apart): word distance (baseline),0.5,10174,297,0.7943231441048035,0.764901177272631,0.8218611551196084,9.473617134783364e-92
+"P(different meanings are further apart): hidden-state distance, same last-token status",0.5,10174,268,0.7580298013245033,0.7234738575627371,0.7901916171771867,1.7623216381999065e-53
+"P(different meanings are further apart): hidden-state distance, similar wording",0.5,10174,238,0.754936305732484,0.7160183104922794,0.7893129525828082,5.63330564691386e-41

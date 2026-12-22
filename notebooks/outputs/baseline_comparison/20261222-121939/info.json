@@ -1,0 +1,37 @@
+{
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset": "coqa",
+  "k": 10,
+  "clusters": 19,
+  "evidence": false,
+  "reason": "model 'tiny-dev' is not one of the studied models ['llama2-7b', 'opt-6.7b']",
+  "notes": [
+    "The run used code with uncommitted changes.",
+    "1 questions have at least one sampled answer cut at max_new_tokens.",
+    "Texts and hidden states describe the same samples: consistent in 18 of 18 questions with repeated answers.",
+    "FC run: The run used code with uncommitted changes.",
+    "FC run: Feature clipping was on, and active for 7 of 20 questions.",
+    "FC run: Texts and hidden states describe the same samples: consistent in 17 of 17 questions with repeated answers.",
+    "Same question, reference answers, seed and greedy answer in both runs: 20 of 20 questions.",
+    "Before clipping starts the samples must be identical: true for 13 of 13 questions.",
+    "Clipping was active for 7 questions and changed the samples of 5.",
+    "Correctness labels are identical for all 20 paired questions."
+  ],
+  "clipping": true,
+  "run": "notebooks/outputs/coqa_llama2_feature_clipping__tiny-dev_fc_off/20261222-120759",
+  "fc_run": "notebooks/outputs/coqa_llama2_feature_clipping__tiny-dev_fc_on/20261222-120915",
+  "statistics": {
+    "bootstrap_samples": 2000,
+    "confidence_level": 0.95,
+    "min_group_size": 50,
+    "min_class_size": 15,
+    "min_informative_questions": 30,
+    "length_quantiles": 4,
+    "threshold_folds": 5
+  },
+  "seed": 42,
+  "analysis_code": {
+    "git_commit": "d6de839504184bba4be4c507f8be5b966635875c",
+    "git_uncommitted_changes": true
+  }
+}

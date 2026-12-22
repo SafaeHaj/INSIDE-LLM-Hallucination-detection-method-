@@ -1,0 +1,43 @@
+{
+  "run": "coqa_llama2_feature_clipping_fc_on",
+  "model": "NousResearch/Llama-2-7b-hf",
+  "dataset": "coqa",
+  "split": "dev",
+  "n_questions": 500,
+  "resumed_after": 0,
+  "questions_generated": 500,
+  "seed": 42,
+  "generation": {
+    "num_generations": 10,
+    "temperature": 0.5,
+    "top_p": 0.99,
+    "top_k": 5,
+    "max_new_tokens": 256,
+    "greedy_reference": true
+  },
+  "feature_clipping": {
+    "enabled": true,
+    "layer": "penultimate",
+    "memory_bank_size": 3000,
+    "percentile": 0.2
+  },
+  "started": "2026-12-22T00:30:43",
+  "load_seconds": 4.2,
+  "generation_seconds": 3563.6,
+  "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "git_commit": "74060cdbb4f4a2d0e36b244047311b58bcaa08bb",
+    "git_uncommitted_changes": false,
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "gpu": "Tesla T4",
+    "gpu_memory_gb": 14.6,
+    "device": "cuda:0",
+    "dtype": "torch.float16",
+    "model_revision": "8efe6c9b93655b934e27bd9981e3ec13e55aee9d"
+  },
+  "clipped_feature_fraction": 0.005363950236029629,
+  "scoring_seconds": 18.4
+}

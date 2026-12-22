@@ -1,0 +1,7 @@
+variation,answer,n,median_eigenscore,flagged_rate,flagged_ci_low,flagged_ci_high
+identical answers,correct,1,,,,
+identical answers,wrong,0,,,,
+"one meaning, several wordings",correct,1,,,,
+"one meaning, several wordings",wrong,0,,,,
+several meanings,correct,16,,,,
+several meanings,wrong,42,-5.27177401012346,0.6428571428571429,0.4857142857142857,0.7906976744186046

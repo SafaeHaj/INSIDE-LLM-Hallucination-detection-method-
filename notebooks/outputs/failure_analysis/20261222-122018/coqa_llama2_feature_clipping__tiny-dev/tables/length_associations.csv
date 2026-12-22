@@ -1,0 +1,15 @@
+length,with,subset,n,spearman,ci_low,ci_high,p
+greedy_tokens,eigenscore,all,20,,,,
+greedy_tokens,eigenscore,correct only,7,,,,
+greedy_tokens,eigenscore,wrong only,13,,,,
+greedy_tokens,wrong answer,all,20,,,,
+greedy_tokens,n_distinct,all,20,,,,
+greedy_tokens,eigenscore,"all, given correctness",20,0.023972018846349856,-0.45424575012482704,0.6117581789291039,0.9320518421677357
+greedy_tokens,eigenscore,"all, given correctness and n_distinct",20,0.2642878235001708,-0.2764112904982746,0.7448919718611066,0.32395464874828106
+mean_sample_tokens,eigenscore,all,20,,,,
+mean_sample_tokens,eigenscore,correct only,7,,,,
+mean_sample_tokens,eigenscore,wrong only,13,,,,
+mean_sample_tokens,wrong answer,all,20,,,,
+mean_sample_tokens,n_distinct,all,20,,,,
+mean_sample_tokens,eigenscore,"all, given correctness",20,-0.08565451433579951,-0.607993836707228,0.5427907674891306,0.7780804093065872
+mean_sample_tokens,eigenscore,"all, given correctness and n_distinct",20,-0.31232640215904367,-0.7382473564901595,0.46582889736123584,0.30951969483891306

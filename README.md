@@ -287,7 +287,7 @@ All runs: code `74060cd`, `NousResearch/Llama-2-7b-hf` (see deviations), fp16 sp
 
 Accuracy of the greedy answers: 34.8 % (sentence similarity), 35.8 % (ROUGE-L). Table 6 reports no PCC and no Energy for LLaMA-2-7B.
 
-- **EigenScore reproduces**: 78.0 against 78.6 for AUROC_s, 78.7 against 80.7 for AUROC_r. It is the best method, and the ranking of the methods is the paper's: EigenScore > Lexical Similarity > LN-Entropy > Perplexity.
+- **EigenScore reproduces**: 78.0 against 78.6 for AUROC_s, 78.7 against 80.7 for AUROC_r. It has the highest AUROC of the five methods, and their ranking is the paper's: EigenScore > Lexical Similarity > LN-Entropy > Perplexity.
 - **The margin over Lexical Similarity is small** (2.8 points) and their intervals overlap. EigenScore scored highest among the paper's five methods, but this run does not show that it is better than Lexical Similarity; the paper's margin (4.2 points) is on the full set. No improvement over simply counting distinct answers was detected either (see "Does EigenScore beat counting answers?").
 - **LN-Entropy is 7 points below the paper**, the paper's value lying just outside our interval. One known difference applies to exactly this method: we follow Eq. 2 (log-probability of each sampled token), while the official code uses the maximum probability of the processed sampling distribution (see deviations). We did not run the official variant, so this is a likely cause, not a verified one. Perplexity is 3 points lower, within its interval.
 - **Energy is at chance**, as in the paper's LLaMA-7B CoQA row (Table 1: AUROC_s 51.7, PCC 1.0).

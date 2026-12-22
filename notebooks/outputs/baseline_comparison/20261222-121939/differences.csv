@@ -1,0 +1,11 @@
+method,minus,label,n,n_wrong,n_correct,difference,ci_low,ci_high,verdict
+eigenscore,count,correct_sentsim,20,13,7,,,,insufficient data
+eigenscore,exact_count,correct_sentsim,20,13,7,,,,insufficient data
+eigenscore_fc,eigenscore,correct_sentsim,20,13,7,,,,insufficient data
+eigenscore_fc,count,correct_sentsim,20,13,7,,,,insufficient data
+eigenscore_fc,count_fc,correct_sentsim,20,13,7,,,,insufficient data
+eigenscore,count,correct_rouge,20,16,4,,,,insufficient data
+eigenscore,exact_count,correct_rouge,20,16,4,,,,insufficient data
+eigenscore_fc,eigenscore,correct_rouge,20,16,4,,,,insufficient data
+eigenscore_fc,count,correct_rouge,20,16,4,,,,insufficient data
+eigenscore_fc,count_fc,correct_rouge,20,16,4,,,,insufficient data

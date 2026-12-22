@@ -1,0 +1,2 @@
+outcome,n,median_greedy_tokens,median_mean_sample_tokens,median_n_distinct,median_n_distinct_text,median_sentence_similarity,median_rouge_l,share_labels_disagree,share_exact_match
+undetermined,20,6.5,7.9,7.0,7.0,0.6420382261276245,0.30952380952380953,0.35,0.1

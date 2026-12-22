@@ -1,0 +1,11 @@
+method,label,n,n_wrong,n_correct,auroc,ci_low,ci_high
+eigenscore,correct_sentsim,20,13,7,,,
+count,correct_sentsim,20,13,7,,,
+exact_count,correct_sentsim,20,13,7,,,
+eigenscore_fc,correct_sentsim,20,13,7,,,
+count_fc,correct_sentsim,20,13,7,,,
+eigenscore,correct_rouge,20,16,4,,,
+count,correct_rouge,20,16,4,,,
+exact_count,correct_rouge,20,16,4,,,
+eigenscore_fc,correct_rouge,20,16,4,,,
+count_fc,correct_rouge,20,16,4,,,

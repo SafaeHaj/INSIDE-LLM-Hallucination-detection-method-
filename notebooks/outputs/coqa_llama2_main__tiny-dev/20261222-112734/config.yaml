@@ -1,0 +1,66 @@
+seed: 42
+paths:
+  inputs: notebooks/inputs
+  outputs: notebooks/outputs
+  tables: tables
+generation:
+  num_generations: 10
+  temperature: 0.5
+  top_p: 0.99
+  top_k: 5
+  max_new_tokens: 256
+  greedy_reference: true
+eigenscore:
+  embedding_layer: middle
+  token_position: last
+  alpha: 0.001
+feature_clipping:
+  enabled: false
+  layer: penultimate
+  memory_bank_size: 3000
+  percentile: 0.2
+correctness:
+  rouge_l_threshold: 0.5
+  sentence_similarity_threshold: 0.9
+  sentence_similarity_model: sentence-transformers/nli-roberta-large
+evaluation:
+  metrics:
+  - auroc
+  - pcc
+  bootstrap_samples: 1000
+  confidence_level: 0.95
+run:
+  name: coqa_llama2_main__tiny-dev
+  file: 01_coqa_llama2_main.yaml
+model:
+  key: tiny-dev
+  backend: transformers
+  hf_id: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+  precision: fp16
+  num_layers: 22
+  hidden_size: 2048
+  gated: false
+dataset:
+  key: coqa
+  source_url: https://downloads.cs.stanford.edu/nlp/data/coqa/coqa-dev-v1.0.json
+  source_file: coqa-dev-v1.0.json
+  split: dev
+  n_questions: 60
+  prompt: '{story} Q: {question} A:'
+  stop_strings:
+  - .
+  - '
+
+    '
+  banned_words:
+  - 'Question:'
+  - 'Answer:'
+  - 'Q:'
+  answer_style: free_form
+methods:
+- perplexity
+- ln_entropy
+- energy
+- lexical_similarity
+- eigenscore
+reference_table: inside_table6_more_llms.csv

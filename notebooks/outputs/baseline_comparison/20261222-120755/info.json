@@ -1,0 +1,29 @@
+{
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset": "coqa",
+  "k": 10,
+  "clusters": 55,
+  "evidence": false,
+  "reason": "model 'tiny-dev' is not one of the studied models ['llama2-7b', 'opt-6.7b']",
+  "notes": [
+    "The run used code with uncommitted changes.",
+    "2 questions have at least one sampled answer cut at max_new_tokens."
+  ],
+  "clipping": false,
+  "run": "notebooks/outputs/coqa_llama2_main__tiny-dev/20261222-112734",
+  "fc_run": null,
+  "statistics": {
+    "bootstrap_samples": 2000,
+    "confidence_level": 0.95,
+    "min_group_size": 50,
+    "min_class_size": 15,
+    "min_informative_questions": 30,
+    "length_quantiles": 4,
+    "threshold_folds": 5
+  },
+  "seed": 42,
+  "analysis_code": {
+    "git_commit": "d6de839504184bba4be4c507f8be5b966635875c",
+    "git_uncommitted_changes": false
+  }
+}

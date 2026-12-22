@@ -1,0 +1,12 @@
+quantity,label,null,n,value,ci_low,ci_high,p,informative_questions
+"Spearman(EigenScore, n_distinct)",,0.0,60,0.8544876860162453,0.7616434075922269,0.9149137656737661,1.1684357958063147e-109,
+share with n_distinct = eigenvalues above the floor,,,60,0.4166666666666667,0.29026790595954083,0.5344827586206896,,
+"Spearman(EigenScore, n_clusters)",,0.0,60,0.8284172515963032,0.7052079662326559,0.9010427435815088,3.8782611793473173e-60,
+"Spearman(EigenScore, semantic_entropy)",,0.0,60,0.8247027827697084,0.7005061615225264,0.8970795505422157,7.359198363283981e-60,
+"mean share of EigenScore's rise due to wording, not meaning",,,60,0.1648495725979857,0.11377163186669419,0.21867310451625419,,59.0
+AUROC(EigenScore) at equal n_distinct,correct_sentsim,0.5,60,,,,,39.0
+AUROC(EigenScore) at equal n_clusters,correct_sentsim,0.5,60,,,,,40.0
+AUROC(EigenScore) at equal greedy_tokens,correct_sentsim,0.5,60,,,,,38.0
+AUROC(EigenScore) at equal n_distinct,correct_rouge,0.5,60,,,,,39.0
+AUROC(EigenScore) at equal n_clusters,correct_rouge,0.5,60,,,,,42.0
+AUROC(EigenScore) at equal greedy_tokens,correct_rouge,0.5,60,,,,,37.0

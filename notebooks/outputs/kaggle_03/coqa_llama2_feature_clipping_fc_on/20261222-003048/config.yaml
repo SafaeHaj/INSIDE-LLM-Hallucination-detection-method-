@@ -1,0 +1,64 @@
+seed: 42
+paths:
+  inputs: notebooks/inputs
+  outputs: notebooks/outputs
+  tables: tables
+generation:
+  num_generations: 10
+  temperature: 0.5
+  top_p: 0.99
+  top_k: 5
+  max_new_tokens: 256
+  greedy_reference: true
+eigenscore:
+  embedding_layer: middle
+  token_position: last
+  alpha: 0.001
+feature_clipping:
+  enabled: true
+  layer: penultimate
+  memory_bank_size: 3000
+  percentile: 0.2
+correctness:
+  rouge_l_threshold: 0.5
+  sentence_similarity_threshold: 0.9
+  sentence_similarity_model: sentence-transformers/nli-roberta-large
+evaluation:
+  metrics:
+  - auroc
+  - pcc
+  bootstrap_samples: 1000
+  confidence_level: 0.95
+run:
+  name: coqa_llama2_feature_clipping
+  file: 03_coqa_llama2_feature_clipping.yaml
+model:
+  key: llama2-7b
+  backend: transformers
+  hf_id: NousResearch/Llama-2-7b-hf
+  precision: fp16
+  num_layers: 32
+  hidden_size: 4096
+  gated: true
+dataset:
+  key: coqa
+  source_url: https://downloads.cs.stanford.edu/nlp/data/coqa/coqa-dev-v1.0.json
+  source_file: coqa-dev-v1.0.json
+  split: dev
+  n_questions: 500
+  prompt: '{story} Q: {question} A:'
+  stop_strings:
+  - .
+  - '
+
+    '
+  banned_words:
+  - 'Question:'
+  - 'Answer:'
+  - 'Q:'
+  answer_style: free_form
+methods:
+- ln_entropy
+- lexical_similarity
+- eigenscore
+reference_table: inside_table2_feature_clipping.csv

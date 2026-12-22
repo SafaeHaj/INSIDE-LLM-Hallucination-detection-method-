@@ -1,0 +1,36 @@
+{
+  "model": "NousResearch/Llama-2-7b-hf",
+  "dataset": "coqa",
+  "k": 10,
+  "clusters": 318,
+  "evidence": true,
+  "reason": "",
+  "notes": [
+    "20 questions have at least one sampled answer cut at max_new_tokens.",
+    "Texts and hidden states describe the same samples: consistent in 431 of 431 questions with repeated answers.",
+    "FC run: Feature clipping was on, and active for 497 of 500 questions.",
+    "FC run: 15 questions have at least one sampled answer cut at max_new_tokens.",
+    "FC run: Texts and hidden states describe the same samples: consistent in 424 of 424 questions with repeated answers.",
+    "Same question, reference answers, seed and greedy answer in both runs: 500 of 500 questions.",
+    "Before clipping starts the samples must be identical: true for 3 of 3 questions.",
+    "Clipping was active for 497 questions and changed the samples of 298.",
+    "Correctness labels are identical for all 500 paired questions."
+  ],
+  "clipping": true,
+  "run": "notebooks/outputs/kaggle_03/coqa_llama2_feature_clipping_fc_off/20261221-233314",
+  "fc_run": "notebooks/outputs/kaggle_03/coqa_llama2_feature_clipping_fc_on/20261222-003048",
+  "statistics": {
+    "bootstrap_samples": 2000,
+    "confidence_level": 0.95,
+    "min_group_size": 50,
+    "min_class_size": 15,
+    "min_informative_questions": 30,
+    "length_quantiles": 4,
+    "threshold_folds": 5
+  },
+  "seed": 42,
+  "analysis_code": {
+    "git_commit": "cd43a1be04ffe54856fca48798b6b6b28d3b91bd",
+    "git_uncommitted_changes": false
+  }
+}

@@ -198,7 +198,7 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
 | 01 CoQA with LLaMA-2-7B, 500 questions | executed on Kaggle (fp16, 2 × T4, `NousResearch/Llama-2-7b-hf`), 6.6 s per question; results below |
 | 02 TriviaQA with LLaMA-2-7B, 500 questions | executed on Kaggle (same setup), 1.0 s per question; results below |
-| 03 feature clipping with LLaMA-2-7B | running |
+| 03 feature clipping with LLaMA-2-7B, 500 CoQA questions, without and with clipping | executed on Kaggle (same setup), 6.8 s per question per pass; results below |
 
 The TinyLlama runs only show that the pipeline works on real data; their metrics are not a reproduction of anything (TinyLlama is not in the paper and the samples are tiny).
 
@@ -238,6 +238,20 @@ Accuracy: 67 % (sentence similarity), 68 % (ROUGE-L).
 - **The paper's contrast holds**: on short factual answers EigenScore has no advantage; it ties Lexical Similarity and is slightly below LN-Entropy and Perplexity (all intervals overlap), as in the paper's LLaMA-7B row.
 - All methods score 1–5 points above the LLaMA-7B row. The models differ (LLaMA-2 against LLaMA-1), so the absolute values are not expected to match; only the pattern is compared.
 
+### 03 Feature clipping on CoQA (secondary claim; paper Table 2, LLaMA-7B: the paper has no LLaMA-2-7B row)
+
+The same 500 questions, generated twice: without clipping, then with clipping (N = 3000, p = 0.2 %).
+
+| Method | AUROC_s paper, w/o → with FC | AUROC_s ours, w/o FC (95 % CI) | AUROC_s ours, with FC (95 % CI) | Δ AUROC_s ours | PCC ours, w/o → with FC |
+|---|---|---|---|---|---|
+| LN-Entropy | 68.7 → 70.0 (+1.3) | 62.9 (57.5–68.4) | 63.4 (57.7–68.8) | +0.5 | 34.4 → 34.3 |
+| Lexical Similarity | 74.8 → 76.6 (+1.8) | 75.3 (70.2–79.6) | 75.0 (70.1–79.4) | −0.2 | 52.8 → 52.0 |
+| EigenScore | 79.3 → 80.4 (+1.1) | 78.0 (73.8–82.2) | 77.6 (73.6–81.6) | −0.4 | 50.2 → 49.5 |
+
+- **The gain does not reproduce here**: every change is under half a point, in both directions, far inside the intervals; the paper reports +1.1 to +1.8 AUROC for LLaMA-7B. Greedy answers, and therefore the correctness labels, are identical in both passes by construction.
+- The pass without clipping gives exactly the metrics of run 01 (same questions, same per-question seeds): runs are deterministic on this setup.
+- Possible reasons, none tested: the paper's numbers are for LLaMA-7B, not LLaMA-2-7B; the paper does not fully specify where and when features are clipped, so our implementation is an interpretation (see "How the implementation follows the paper"); and gains of 1–2 points are within what a 500-question subset can resolve only with a paired test, which we did not run. What this run does show is that, as implemented here, clipping neither helps nor hurts EigenScore on LLaMA-2-7B CoQA.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -268,7 +282,7 @@ Accuracy: 67 % (sentence similarity), 68 % (ROUGE-L).
 | done | Kaggle setup: fp16 over two T4 GPUs, resumable runs |
 | done | Main run: CoQA, LLaMA-2-7B (`01`), 500 questions |
 | done | Contrast run: TriviaQA (`02`), 500 questions |
-| todo | Feature clipping run (`03`) |
+| done | Feature clipping run (`03`), 500 CoQA questions |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
 | todo | Comparison with paper and surveys (`99`), slides |
 

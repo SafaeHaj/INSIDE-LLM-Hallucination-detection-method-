@@ -23,6 +23,7 @@ configs/
   base.yaml              paper defaults: sampling, EigenScore, feature clipping, correctness, evaluation
   models.yaml            model registry, backends (transformers / ollama) and what each backend supports
   datasets.yaml          data sources, sample sizes, prompt templates, stop strings
+  analysis.yaml          settings of the failure analysis, fixed before any LLaMA-2 result was seen
   runs/                  one file per experiment; selects model + dataset + methods + overrides
 scripts/                 helper modules imported by the notebooks
   config.py              loads and merges base + model + dataset + run, checks backend/method compatibility
@@ -34,6 +35,7 @@ scripts/                 helper modules imported by the notebooks
   evaluation.py          AUROC, PCC, bootstrap confidence intervals
   pipeline.py            command line entry point: runs one config end to end, rescoring
   compare.py             joins our metrics with the paper's tables
+analysis/                failure analysis of finished runs (reads run folders, never writes to them)
 tests/                   unit and end-to-end tests (pytest)
 notebooks/
   inputs/                local copies of the QA questions (JSONL, not versioned)
@@ -126,6 +128,31 @@ Each run writes `notebooks/outputs/<run name>/<timestamp>/`:
 
 Scores and metrics are always computed from `generations.jsonl` and `embeddings/` read back from disk, so `--rescore` reproduces them exactly. With `--compare-clipping`, the clipping run's folder also holds `comparison_no_fc_vs_fc.csv`.
 
+## Failure analysis
+
+Our contribution beyond the reproduction: when and why does EigenScore fail? `analysis/` is separate from the pipeline, reads finished run folders and never changes them.
+
+```bash
+python -m analysis.run notebooks/outputs/coqa_llama2_main/<timestamp> notebooks/outputs/triviaqa_llama2_contrast/<timestamp>
+```
+
+It writes `notebooks/outputs/failure_analysis/<timestamp>/`: `report.md`, and per run `tables/` (CSV), `figures/` (PNG and PDF) and `findings.json`. `--no-semantic` skips the NLI model (1.7 GB download).
+
+| Question | How it is tested |
+|---|---|
+| Does EigenScore only count different answers? | Repeated answers have identical embeddings, so they add only eigenvalues at the α floor. We compare EigenScore with the plain count of different answers (paired AUROC gap), and compute its AUROC among questions with the same count: 50 means the hidden states add nothing to the count. |
+| A. Answer length | AUROC and error rates per length quantile; correlation with length among correct and among wrong answers separately, and with correctness and the count of different answers held fixed; AUROC at equal length |
+| B. Score distributions | overlap of the classes, misses and false alarms with a cross-fitted G-mean threshold, most extreme examples |
+| C. Semantic uncertainty or harmless variation? | Answers are grouped by meaning with an NLI model (`cross-encoder/nli-deberta-v3-large`). Paraphrases are then given one shared embedding and EigenScore is recomputed: the drop is the part of the score due to wording. We test whether this merged score detects errors better, and how often correct answers that vary only in wording are flagged |
+| Do hidden states encode meaning beyond wording? | Within a question, are answers with different meanings further apart than paraphrases? The raw comparison is not informative, because paraphrases share words and last tokens (the embedding is the last-token state), so the conclusion uses only pairs with similar wording |
+| D. Question characteristics | CoQA domain (metadata); question form, reference answer type and context dependence (documented rules in `analysis/questions.py`) |
+
+- **Statistics.** 95 % intervals resample whole CoQA stories, since questions about one story are not independent. Group gaps are Holm-corrected. Groups under 50 questions, or with under 15 correct or wrong answers, get no metrics.
+- **Two definitions of "same meaning".** Strict: each answer entails the other (Kuhn et al. 2023). Lenient: one entails the other and neither contradicts. On a 60-question TinyLlama debug run the strict rule often split answers that only add detail, and the wording share of EigenScore went from 17 % (strict) to 56 % (lenient). Every semantic conclusion is therefore reported under both, and marked when they disagree.
+- **Evidence rule.** Runs with a debug model or fewer than 200 questions are refused; `--allow-debug` accepts them, but the report then answers no research question.
+- **Sample size.** At an AUROC of 78.6, the 95 % margin is about ±4 points for 500 questions and ±8 for a quarter of them. Subgroup differences need more: `--limit 2000` (or `LIMIT = 2000` in the notebooks) runs 2,000 questions, of which the first 500 are the configured ones.
+- **Limits.** Everything is observational. The NLI model sees the question but not the CoQA passage; check `tables/semantic_audit.csv` by hand before relying on analysis C.
+
 ## How the implementation follows the paper
 
 Where the paper is silent, we follow the authors' official code ([D2I-ai/eigenscore](https://github.com/D2I-ai/eigenscore)), which builds on Kuhn et al. (2023) and Lin et al. (2023).
@@ -210,10 +237,12 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | done | Smoke test end to end on the tiny model (`00_smoke_test`) |
 | done | Feature clipping hook, memory bank, with/without comparison |
 | done | Colab setup: secrets, GPU and commit checks, outputs on Drive |
+| done | Failure-analysis workflow (`analysis/`), checked on debug runs only |
 | todo | Main run: CoQA, LLaMA-2-7B (`01`) on a CUDA GPU |
 | todo | Contrast run: TriviaQA (`02`) |
 | todo | Feature clipping run (`03`) |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
+| todo | Failure analysis of the LLaMA-2 runs |
 | todo | Comparison with paper and surveys (`99`), slides |
 
 ## Remarks

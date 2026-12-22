@@ -1,0 +1,38 @@
+# Failure analysis of EigenScore (python -m analysis.run). Every choice that could change a finding
+# is fixed here, before any LLaMA-2 result is seen. The NLI model, the second definition of "same meaning"
+# and min_informative_questions were settled while checking the workflow on a 60-question TinyLlama debug
+# run, which is not evidence. Nothing in this file affects the reproduction runs.
+seed: 42
+
+evidence:
+  models: [llama2-7b, opt-6.7b]   # runs of other models (tiny-dev) are pipeline checks, not evidence
+  min_questions: 200
+
+labels:
+  primary: correct_sentsim        # AUCs in the paper; used for thresholds, tests and figures
+  secondary: correct_rouge        # AUCr; reported next to it as a robustness check
+
+statistics:
+  bootstrap_samples: 2000         # whole clusters (CoQA stories, TriviaQA questions) are resampled
+  confidence_level: 0.95
+  min_group_size: 50              # smaller groups are listed but get no metrics
+  min_class_size: 15              # and so are groups with fewer correct or wrong answers than this
+  min_informative_questions: 30   # tests that compare within a question or stratum need this many
+                                  # questions that actually contribute a comparison
+  length_quantiles: 4
+  threshold_folds: 5              # the G-mean threshold of a question never uses its own fold
+
+eigenvalues:
+  floor_factor: 2.0               # an eigenvalue of Σ + αI counts as "above the floor" beyond 2α
+
+semantic:
+  # Kuhn et al. use microsoft/deberta-large-mnli, which exists only as a pickle file that current
+  # PyTorch refuses to load; this is a DeBERTa-large trained on MNLI and SNLI, as safetensors.
+  model: cross-encoder/nli-deberta-v3-large
+  revision: bab4bc7178836f731dcfd18c06ca9def0a137712
+  batch_size: 32
+  high_diversity_clusters: 3      # "semantically diverse" means at least this many meanings
+  audit_pairs: 60                 # random pairs exported for manual checking of the NLI decisions
+
+report:
+  examples_per_type: 8

@@ -153,6 +153,22 @@ It writes `notebooks/outputs/failure_analysis/<timestamp>/`: `report.md`, and pe
 - **Sample size.** At an AUROC of 78.6, the 95 % margin is about ±4 points for 500 questions and ±8 for a quarter of them. Subgroup differences need more: `--limit 2000` (or `LIMIT = 2000` in the notebooks) runs 2,000 questions, of which the first 500 are the configured ones.
 - **Limits.** Everything is observational. The NLI model sees the question but not the CoQA passage; check `tables/semantic_audit.csv` by hand before relying on analysis C.
 
+### Does EigenScore beat counting answers?
+
+The shortest version of the question, in one table and one figure (`analysis/baseline.py`):
+
+```bash
+python -m analysis.baseline notebooks/outputs/coqa_llama2_feature_clipping_fc_off/<timestamp> --fc notebooks/outputs/coqa_llama2_feature_clipping_fc_on/<timestamp>
+```
+
+Notebook `03` with `LIMIT = None` produces both folders. Without `--fc`, any single run works and the clipping rows are left out. Results go to `notebooks/outputs/baseline_comparison/<timestamp>/`: `report.md`, `comparison.png`/`.pdf`, `auroc.csv` and `differences.csv`.
+
+- **Baseline.** The number of different answers among the K samples. Answers are the same if they are equal after lower-casing, deleting punctuation and a/an/the, and collapsing white space. The count on exact tokens is reported as a robustness check.
+- **Main comparison**, chosen before any LLaMA-2 result: EigenScore minus the count, correctness by sentence similarity. EigenScore with feature clipping is compared with EigenScore, with the count, and with the count over its own samples, because clipping changes the samples.
+- **Data checks.** The two runs must have the same questions, seeds, reference answers, greedy answers and correctness labels, or the comparison stops. The report also confirms that texts and hidden states belong to the same samples, and that samples differ only where clipping was active.
+- **Decision rule.** A method is called better only if the paired 95 % interval of the AUROC difference excludes 0. Otherwise the comparison is *inconclusive*, which does not mean that the methods are equal.
+- **Status.** No LLaMA-2 result yet. Debug runs are refused unless `--allow-debug` is given, and then marked as not evidence.
+
 ## How the implementation follows the paper
 
 Where the paper is silent, we follow the authors' official code ([D2I-ai/eigenscore](https://github.com/D2I-ai/eigenscore)), which builds on Kuhn et al. (2023) and Lin et al. (2023).
@@ -242,7 +258,8 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | todo | Contrast run: TriviaQA (`02`) |
 | todo | Feature clipping run (`03`) |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
-| todo | Failure analysis of the LLaMA-2 runs |
+| done | EigenScore against counting answers (`analysis/baseline.py`), checked on debug runs only |
+| todo | Failure analysis and baseline comparison of the LLaMA-2 runs |
 | todo | Comparison with paper and surveys (`99`), slides |
 
 ## Remarks

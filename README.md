@@ -196,9 +196,47 @@ Token log-probabilities are those of the tokens actually generated, under the mo
 | Unit and end-to-end tests (`pytest tests`) | 68 passed on transformers 5.27.1 and 4.56.2 |
 | 00 smoke test, TinyLlama, 10 CoQA questions | executed from the command line and as a notebook (identical metrics) |
 | Configs 01, 02, 03 with `--model tiny-dev` (20, 20 and 60 questions) | executed, all outputs produced; for 03, greedy answers and labels identical with and without clipping, 0.47 % of LM-head features clipped (≈ 0.4 % expected from two 0.2 % tails) |
-| 01, 02, 03 with LLaMA-2-7B | **not yet run**: needs gated access and a ≥ 16 GB CUDA GPU |
+| 01 CoQA with LLaMA-2-7B, 500 questions | executed on Kaggle (fp16, 2 × T4, `NousResearch/Llama-2-7b-hf`), 6.6 s per question; results below |
+| 02 TriviaQA with LLaMA-2-7B, 500 questions | executed on Kaggle (same setup), 1.0 s per question; results below |
+| 03 feature clipping with LLaMA-2-7B | running |
 
 The TinyLlama runs only show that the pipeline works on real data; their metrics are not a reproduction of anything (TinyLlama is not in the paper and the samples are tiny).
+
+## Results with LLaMA-2-7B (December 2026)
+
+All runs: code `74060cd`, `NousResearch/Llama-2-7b-hf` (see deviations), fp16 spread over two T4 GPUs on Kaggle, K = 10, temperature 0.5, top-k 5, top-p 0.99, 500 seeded questions. AUROC and PCC in %; the interval is a bootstrap 95 % CI of AUROC_s (correctness by sentence similarity > 0.9). Ours are single runs on a subset; the paper's are on the full sets.
+
+### 01 CoQA (main claim; paper Table 6, LLaMA-2-7B)
+
+| Method | AUROC_s paper | AUROC_s ours (95 % CI) | AUROC_r paper | AUROC_r ours | PCC ours |
+|---|---|---|---|---|---|
+| Perplexity | 62.2 | 59.3 (54.0–64.5) | 66.6 | 64.4 | 26.4 |
+| LN-Entropy | 69.9 | 62.9 (57.5–68.4) | 75.2 | 69.2 | 34.4 |
+| Energy | — | 46.4 (40.9–52.1) | — | 51.6 | 5.9 |
+| Lexical Similarity | 74.4 | 75.3 (70.2–79.6) | 77.5 | 78.3 | 52.8 |
+| **EigenScore** | **78.6** | **78.0 (73.8–82.2)** | **80.7** | **78.7** | 50.2 |
+
+Accuracy of the greedy answers: 34.8 % (sentence similarity), 35.8 % (ROUGE-L). Table 6 reports no PCC and no Energy for LLaMA-2-7B.
+
+- **EigenScore reproduces**: 78.0 against 78.6 for AUROC_s, 78.7 against 80.7 for AUROC_r. It is the best method, and the ranking of the methods is the paper's: EigenScore > Lexical Similarity > LN-Entropy > Perplexity.
+- **The margin over Lexical Similarity is small** (2.8 points) and their intervals overlap. On 500 questions this run supports "EigenScore is at least as good as the best baseline" but cannot by itself show it is better; the paper's margin (4.2 points) is on the full set.
+- **LN-Entropy is 7 points below the paper**, the paper's value lying just outside our interval. One known difference applies to exactly this method: we follow Eq. 2 (log-probability of each sampled token), while the official code uses the maximum probability of the processed sampling distribution (see deviations). We did not run the official variant, so this is a likely cause, not a verified one. Perplexity is 3 points lower, within its interval.
+- **Energy is at chance**, as in the paper's LLaMA-7B CoQA row (Table 1: AUROC_s 51.7, PCC 1.0).
+
+### 02 TriviaQA (contrast; paper Table 1, LLaMA-7B: the paper has no LLaMA-2-7B TriviaQA row)
+
+| Method | AUROC_s paper (LLaMA-7B) | AUROC_s ours (95 % CI) | AUROC_r paper | AUROC_r ours | PCC paper | PCC ours |
+|---|---|---|---|---|---|---|
+| Perplexity | 83.6 | 86.4 (83.0–89.4) | 83.6 | 87.4 | 54.4 | 61.5 |
+| LN-Entropy | 83.4 | 86.7 (83.2–89.8) | 83.2 | 87.8 | 54.0 | 65.0 |
+| Energy | 66.8 | 71.4 (66.3–76.6) | 67.1 | 71.3 | 29.1 | 37.6 |
+| Lexical Similarity | 82.6 | 83.9 (79.7–87.4) | 84.0 | 86.1 | 55.6 | 64.8 |
+| EigenScore | 82.7 | 83.9 (79.7–87.5) | 82.9 | 84.8 | 57.4 | 59.1 |
+
+Accuracy: 67 % (sentence similarity), 68 % (ROUGE-L).
+
+- **The paper's contrast holds**: on short factual answers EigenScore has no advantage; it ties Lexical Similarity and is slightly below LN-Entropy and Perplexity (all intervals overlap), as in the paper's LLaMA-7B row.
+- All methods score 1–5 points above the LLaMA-7B row. The models differ (LLaMA-2 against LLaMA-1), so the absolute values are not expected to match; only the pattern is compared.
 
 ## Troubleshooting
 
@@ -227,8 +265,9 @@ The TinyLlama runs only show that the pipeline works on real data; their metrics
 | done | Smoke test end to end on the tiny model (`00_smoke_test`) |
 | done | Feature clipping hook, memory bank, with/without comparison |
 | done | Colab setup: secrets, GPU and commit checks, outputs on Drive |
-| todo | Main run: CoQA, LLaMA-2-7B (`01`) on a CUDA GPU |
-| todo | Contrast run: TriviaQA (`02`) |
+| done | Kaggle setup: fp16 over two T4 GPUs, resumable runs |
+| done | Main run: CoQA, LLaMA-2-7B (`01`), 500 questions |
+| done | Contrast run: TriviaQA (`02`), 500 questions |
 | todo | Feature clipping run (`03`) |
 | todo | Optional: Ollama black-box baselines (`04`), K and layer ablations |
 | todo | Comparison with paper and surveys (`99`), slides |
